@@ -18,7 +18,13 @@ export function withSpecCache(repo: Repo, storage: Cache, userId: string): Repo 
       return [] // A cache: the server stays the source of truth.
     }
   }
-  const write = (tools: Tool[]) => storage.setItem(key(userId), JSON.stringify(tools))
+  const write = (tools: Tool[]) => {
+    try {
+      storage.setItem(key(userId), JSON.stringify(tools))
+    } catch {
+      // Storage full: the list just loaded from the server must still be shown.
+    }
+  }
 
   return {
     ...repo,

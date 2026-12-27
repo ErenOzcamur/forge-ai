@@ -3,6 +3,8 @@
 Use a **new** Supabase project made for Forge AI, on the free plan. Never link these commands to another project.
 All commands run from the repository root.
 
+Shortcut: after step 1, run `bash scripts/connect.sh` in Terminal. It does steps 2-4 and builds the APK.
+
 ## 1. Create the project
 
 1. In the Supabase dashboard, create a project (e.g. `forge-ai`). Save the database password.

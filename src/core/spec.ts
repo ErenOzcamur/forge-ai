@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { compile } from './formula'
 
-const RESERVED = ['constructor', 'prototype', 'min', 'max', 'round', 'abs', 'floor', 'ceil']
+export const RESERVED = ['constructor', 'prototype', 'min', 'max', 'round', 'abs', 'floor', 'ceil']
 const id = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/)

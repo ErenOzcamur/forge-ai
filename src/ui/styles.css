@@ -204,6 +204,17 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .result { border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 20px 16px 14px; background: var(--ruler); background-position: top; display: flex; flex-direction: column; gap: 6px; }
 .result .figure { font-size: 44px; color: var(--ember); }
 
+/* Teach by example: a scratch table. Rows that disagree are marked, never corrected. */
+.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 48px; gap: 6px; align-items: center; }
+.examples > .mono { color: var(--muted); align-self: end; overflow-wrap: anywhere; }
+.examples .input { padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.inline { display: flex; align-items: flex-end; gap: 8px; }
+textarea.input { resize: none; field-sizing: content; }
+
+/* Magic Touch: a part can be held; it stays lit while its sheet is open. */
+[data-part] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-picked] { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 6px; background-color: color-mix(in srgb, var(--ember) 18%, transparent); }
+
 /* Studio: the draft laid out on the bench as a parts list. Parts arrive hot and cool down. */
 .blueprint { margin: 0 -16px; padding: 14px 16px 18px; background: var(--dots); border-block: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .blueprint h3 { font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--muted); margin-top: 10px; }

@@ -34,7 +34,7 @@ export function summarize(spec: AppSpec, rows: readonly RecordData[]) {
 
 const MAX_TEXT = 100
 
-function parseField(f: Field, raw: string): { value?: string | number; error?: string } {
+export function parseField(f: Field, raw: string): { value?: string | number; error?: string } {
   const text = raw.trim()
   if (!text) return f.required ? { error: `${f.label} boş bırakılamaz` } : {}
   if (f.type === 'text') {

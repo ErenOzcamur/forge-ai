@@ -1,12 +1,15 @@
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluateRecord, runAction, summarize, type RecordData, type Row } from '../../core/engine'
+import type { Part, PartKind } from '../../core/parts'
 import { checkEdit, restoreSpec, type AppSpec } from '../../core/spec'
 import type { Generate } from '../../data/ai-types'
 import type { Repo, Source, Tool, Version } from '../../data/repo'
 import { back, CommandBar, Confirm, go, Icon, message, Sheet, show } from '../../ui/kit'
 import { useGenerate } from '../../ui/useGenerate'
 import { ChangeSheet, GoalSheet, HistorySheet, Playground, RecordSheet } from './sheets'
+import { TeachSheet } from './teach'
+import { partProps, PartSheet, PartsSheet, usePartPress } from './touch'
 
 type Action = AppSpec['actions'][number]
 
@@ -16,6 +19,7 @@ type Panel =
   | { kind: 'play' } | { kind: 'history' } | { kind: 'menu' } | { kind: 'delete' } | { kind: 'reset'; actionId: string }
   | { kind: 'change'; spec: AppSpec; source: Source; revision: number }
   | { kind: 'clarify'; question: string; options: string[]; prompt: string }
+  | { kind: 'teach' } | { kind: 'parts' } | { kind: 'part'; part: Part }
   | null
 
 export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; generate: Generate | null }) {
@@ -31,6 +35,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   const [ready, setReady] = useState(false)
   const [title, setTitle] = useState('')
   const ai = useGenerate(generate)
+  const touch = usePartPress((part) => setPanel({ kind: 'part', part }))
 
   const load = useCallback(async () => {
     setError(null)
@@ -96,6 +101,9 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   const { spec, revision } = tool
   const visible = spec.fields.filter((f) => !f.hidden)
   const canGoal = spec.rules.length > 0 && visible.some((f) => f.type === 'number')
+  const canTeach = spec.mode === 'records' && visible.filter((f) => f.type === 'number').length >= 2
+  const mark = (kind: PartKind, partId: string) => partProps({ kind, id: partId }, panel?.kind === 'part' ? panel.part : null)
+  const review = (next: AppSpec) => setPanel({ kind: 'change', spec: next, source: 'manual', revision })
 
   const commit = (next: AppSpec, source: Source, expected = revision) =>
     write(async () => {
@@ -145,7 +153,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     const step = stepOf(a)
     const after = runAction(actionSpec, a.id, score)
     return (
-      <button key={a.id} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={!ready || counters.every((f) => after[f.id] === score[f.id])}
+      <button key={a.id} {...(actionSpec === spec ? mark('action', a.id) : {})} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={!ready || counters.every((f) => after[f.id] === score[f.id])}
         onClick={() => (a.confirm ? setPanel({ kind: 'reset', actionId: a.id }) : press(a.id))}>
         {step && actionSpec !== spec ? <span className="mono">{step.by > 0 ? '+' : '−'}{show(Math.abs(step.by))}</span> : a.label}
       </button>
@@ -167,7 +175,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   }
 
   return (
-    <div className={`screen theme-${spec.theme}`}>
+    <div className={`screen theme-${spec.theme}`} {...touch}>
       <header className="bar">
         <button className="btn ghost icon" onClick={() => go('')} aria-label="Forge'a dön"><Icon name="back" /></button>
         <span className="grow" />
@@ -195,7 +203,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
           <div className="counters">
             {counters.map((f) => (
               <div key={f.id} className="counter">
-                <p className="muted">{f.label}</p>
+                <p className="muted" {...mark('field', f.id)}>{f.label}</p>
                 <p className="figure" aria-live="polite"><span key={show(score[f.id])}>{show(score[f.id])}</span></p>
                 <div className="keys">{actionSpec.actions.filter((a) => stepOf(a)?.field === f.id).map(key)}</div>
               </div>
@@ -208,7 +216,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
           {spec.summaries.length > 0 && (
             <div className="gauge">
               {summarize(spec, rows.map((r) => r.data)).map((s) => (
-                <div key={s.id}>
+                <div key={s.id} {...mark('summary', s.id)}>
                   <p className="muted">{s.label}</p>
                   <p className={s.value === null ? 'muted' : 'figure'}>{s.value === null ? 'Henüz veri yok' : show(s.value)}</p>
                   <p className="mono muted">{s.count}/{rows.length} kayıt</p>
@@ -222,14 +230,15 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
             {rows.map((row) => {
               const { values, status } = evaluateRecord(spec, row.data)
               const [first, ...rest] = [...visible, ...spec.computed]
+              const kindOf = (f: object): PartKind => ('formula' in f ? 'computed' : 'field')
               return (
                 <div key={row.id} className="record">
                   <button className="row grow" onClick={() => setPanel({ kind: 'record', row })}>
                     <span className="grow">
-                      <span className="title">{first && show(values[first.id])}</span>
-                      <span className="mono pairs">{rest.map((f) => <span key={f.id}>{f.label} <b>{show(values[f.id])}</b></span>)}</span>
+                      <span className="title" {...(first ? mark(kindOf(first), first.id) : {})}>{first && show(values[first.id])}</span>
+                      <span className="mono pairs">{rest.map((f) => <span key={f.id} {...mark(kindOf(f), f.id)}>{f.label} <b>{show(values[f.id])}</b></span>)}</span>
                     </span>
-                    {status && <span className={`tag ${status.tone}`}>{status.label}</span>}
+                    {status && <span className={`tag ${status.tone}`} {...mark('rule', status.label)}>{status.label}</span>}
                   </button>
                   {canGoal && <button className="btn ghost icon" aria-label="Hedef bul" title="Hedef bul" onClick={() => setPanel({ kind: 'goal', row })}><Icon name="target" /></button>}
                 </div>
@@ -256,7 +265,13 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
           }) : null} />
       )}
       {panel?.kind === 'goal' && <GoalSheet spec={spec} row={panel.row} onClose={close} />}
-      {panel?.kind === 'play' && <Playground spec={spec} rows={rows} onClose={close} onReview={(next) => setPanel({ kind: 'change', spec: next, source: 'manual', revision })} />}
+      {panel?.kind === 'play' && <Playground spec={spec} rows={rows} onClose={close} onReview={review} />}
+      {panel?.kind === 'teach' && <TeachSheet spec={spec} onClose={close} onReview={review} />}
+      {panel?.kind === 'parts' && <PartsSheet spec={spec} onClose={close} onPick={(part) => setPanel({ kind: 'part', part })} />}
+      {panel?.kind === 'part' && (
+        <PartSheet key={panel.part.kind + panel.part.id} spec={spec} part={panel.part} busy={ai.busy} notice={ai.error ?? note} onClose={close}
+          onReview={review} onAsk={ask} onCancel={ai.cancel} />
+      )}
       {panel?.kind === 'change' && (
         <ChangeSheet before={spec} after={panel.spec} rows={rows} saving={saving} error={error} onClose={close}
           onApply={() => void commit(panel.spec, panel.source, panel.revision)} />
@@ -279,6 +294,8 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
           <button className="btn" disabled={saving} onClick={() => void commit({ ...spec, theme: spec.theme === 'paper' ? 'midnight' : 'paper' }, 'manual')}>
             {spec.theme === 'paper' ? 'Gece temasına geç' : 'Kâğıt temasına geç'}
           </button>
+          <button className="btn" onClick={() => setPanel({ kind: 'parts' })}><Icon name="rows" size={18} />Parçalar</button>
+          {canTeach && <button className="btn" onClick={() => setPanel({ kind: 'teach' })}><Icon name="formula" size={18} />Örnekle öğret</button>}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn ghost danger" onClick={() => setPanel({ kind: 'delete' })}><Icon name="trash" size={18} />Aracı sil</button>
         </Sheet>
