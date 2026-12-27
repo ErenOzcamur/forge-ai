@@ -1,0 +1,11 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.121.0",
+    "zod": "npm:zod@^4.6.7",
+    "./prompt": "./prompt.ts",
+    "../../../src/core/spec": "../../../src/core/spec.ts",
+    "../../../src/core/formula": "../../../src/core/formula.ts",
+    "../../../src/data/ai-types": "../../../src/data/ai-types.ts"
+  }
+}
