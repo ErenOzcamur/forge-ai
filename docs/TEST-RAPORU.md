@@ -2,7 +2,7 @@
 
 Ortam: Android emülatörü (API 36, gerçek Supabase projesi ve gerçek Gemini), Chrome (360×800, yerel kip). **Fiziksel telefonda denenmedi.**
 
-Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` akışları (1–6 son APK üzerinde geçti: elle kurma, yapay zekâ, çizim, çıkış-giriş, şablon ve grafik, ses penceresi).
+Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` akışları (1–14 ve 0 son turda geçti; sonrasında yalnız şablonlardaki ₺ yerine TL yazıldı ve 0, 5, 7, 9 yeniden geçti). Zorlu akışlar: binlik ayraç ve çift dokunma, iptal, çevrimdışı, hızlı skor, üretim sırasında kapatma ve arka plan, mikrofon reddi, yatay ekran, giriş hataları.
 
 | No | Deneme | Durum | Kanıt veya eksik |
 |---|---|---|---|
@@ -17,12 +17,12 @@ Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` 
 | T09 | Eski sürüme dön | Geçti | birim ve tarayıcı testi |
 | T10 | Geçersiz tanım reddedilir | Geçti | birim testi |
 | T11 | Eski sürümle düzenleme | Geçti | canlı test reddi doğruluyor; iki cihazla denenmedi |
-| T12 | Çift dokunma, bağlantı kopması | Denenmedi | |
+| T12 | Çift dokunma, bağlantı kopması | Geçti (emülatör) | Maestro 7 ve 9 |
 | T13 | Kamera, galeri | Geçti (emülatör) | izin reddi denenmedi |
 | T14 | Çizimden sayaçlar | Geçti | Maestro 3, gerçek model |
-| T15 | Skor kalıcılığı | Geçti | uygulama kapatılıp açıldı; sıfırlama onayı denenmedi |
+| T15 | Skor kalıcılığı | Geçti | uygulama kapatılıp açıldı; sıfırlama onayı Maestro 10'da vazgeçilerek denendi |
 | T16 | Yapay zekâsız kullanım | Geçti | yerel testler, şablonlar |
-| T17 | Ağ kesintisinde açılış | Denenmedi | |
+| T17 | Ağ kesintisinde açılış | Geçti (emülatör) | kayıtlı araçlar listelenir, kayıtlar açılmaz |
 | T18 | 429, geçersiz çıktı, takılan istek | Kısmen | birim testi |
 | T19 | Araç silme | Geçti | tarayıcı testi |
 | T20 | İmzalı APK | Kısmen | emülatörde; telefonda prova yok |

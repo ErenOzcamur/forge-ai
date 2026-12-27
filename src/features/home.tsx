@@ -76,7 +76,7 @@ export function Home({ repo, hasAi, banner, waiting, onExample, onTemplate, onSi
           <>
             <h1 key="title" className={isFirstTime ? undefined : 'compact'}>{isFirstTime ? 'Bugün hangi aracı kuralım?' : 'Ne kuralım?'}</h1>
             {isFirstTime && <p className="lede">Anlat, çiz ya da elle kur: kayıt tutan, hesap yapan gerçek bir araç çıkar.</p>}
-            {tools === null && !error
+            {error && tools === null ? null : tools === null
               ? <p className="mono muted pulse">araçlar yükleniyor</p>
               : (
                 <p className="mono measure">

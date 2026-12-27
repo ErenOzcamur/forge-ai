@@ -160,8 +160,8 @@ export function PartSheet({ spec, part, busy, notice, onReview, onAsk, onCancel,
         </label>
         {busy && <Waiting text={busy} />}
         {busy
-          ? <button type="button" className="btn" onClick={onCancel}>İptal</button>
-          : <button className="btn primary" disabled={!request.trim()}><Icon name="send" size={18} />Yapay zekâya gönder</button>}
+          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>İptal</button>
+          : <button key="send" className="btn primary" disabled={!request.trim()}><Icon name="send" size={18} />Yapay zekâya gönder</button>}
       </form>
       {hasAsked && notice && <p className="card" role="alert">{notice}</p>}
 

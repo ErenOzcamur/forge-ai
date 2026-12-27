@@ -1,0 +1,15 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: z14-yatay-ana
+- assertVisible: ".*kuralım.*"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: ".*kuralım.*"

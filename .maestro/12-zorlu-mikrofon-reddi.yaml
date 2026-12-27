@@ -1,0 +1,20 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+# Maestro grants every permission on launch unless told otherwise.
+- launchApp: { stopApp: true, permissions: { all: unset } }
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 30000 }
+- tapOn: "Sesle anlat"
+- extendedWaitUntil: { visible: "Don.t allow", timeout: 10000 }
+- tapOn: "Don.t allow"
+- waitForAnimationToEnd
+- assertVisible: ".*kuralım.*"
+- takeScreenshot: z13-mikrofon-reddi
+- tapOn: "Aracını anlat.*"
+- inputText: "yazi hala yaziliyor"
+- assertVisible: "yazi hala yaziliyor"

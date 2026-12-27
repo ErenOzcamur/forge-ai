@@ -240,8 +240,10 @@ export function CommandBar({ placeholder, busy, insert, showsWait = true, notice
           <button type="button" className="btn ghost icon" onClick={() => void listen()} aria-label="Sesle anlat"><Icon name="mic" size={22} /></button>
         )}
         {busy
-          ? <button type="button" className="btn" onClick={onCancel}>İptal</button>
-          : <button className="btn primary icon" disabled={!text.trim()} aria-label="Gönder"><Icon name="send" /></button>}
+          // Keys keep these two separate DOM nodes. Shared, the tap on İptal turned into a submit button
+          // before the browser ran its default action, and the cancelled request was sent again.
+          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>İptal</button>
+          : <button key="send" className="btn primary icon" disabled={!text.trim()} aria-label="Gönder"><Icon name="send" /></button>}
       </form>
     </div>
   )

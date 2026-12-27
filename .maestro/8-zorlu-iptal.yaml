@@ -1,0 +1,21 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- tapOn: "Aracını anlat.*"
+- inputText: "spor salonu takibi: hareket, set, tekrar, agirlik, toplam hacim hesabi, en yuksek agirlik ozeti ve agir set uyarisi"
+# Send and İptal share a place. Tapped by position: looking the label up takes longer than the model does to answer.
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "90%,93%", waitToSettleTimeoutMs: 0, retryTapIfNoChange: false }
+- tapOn: { point: "88%,93%", waitToSettleTimeoutMs: 0, retryTapIfNoChange: false }
+- waitForAnimationToEnd
+# A cancelled request must not open a draft later.
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 15000, optional: true }
+- assertNotVisible: "Kaydet ve kullan"
+- assertVisible: ".*kuralım.*"
+- takeScreenshot: z4-iptal

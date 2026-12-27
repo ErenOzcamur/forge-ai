@@ -1,0 +1,40 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- tapOn: "Şablonlar"
+- extendedWaitUntil: { visible: "9 şablon", timeout: 10000 }
+- tapOn: ".*Aylık bütçe.*"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 15000 }
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Yeni kayıt", timeout: 20000 }
+- tapOn: "Yeni kayıt"
+- waitForAnimationToEnd
+# Empty form must be refused, then Turkish thousands and a double tap on save.
+- tapOn: { point: "50%,93%" }
+- waitForAnimationToEnd
+- takeScreenshot: z1-bos-form
+- back
+- tapOn: "Yeni kayıt"
+- waitForAnimationToEnd
+- tapOn: { point: "50%,67%" }
+- inputText: "Ocak"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,77%" }
+- inputText: "1.500"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,86%" }
+- inputText: "12.500,50"
+- hideKeyboard
+- waitForAnimationToEnd
+- doubleTapOn: { point: "50%,93%" }
+- extendedWaitUntil: { visible: ".*Ocak.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: z2-binlik-ciftdokunma
+- assertVisible: ".*1 kayıt.*"

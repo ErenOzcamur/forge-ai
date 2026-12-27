@@ -73,17 +73,17 @@ export const TEMPLATES: readonly Template[] = [
     blurb: 'Her ayın gelirinden giderleri çıkar, birikim hedefini takip et.',
     spec: records({
       title: 'Aylık bütçe', theme: 'midnight',
-      fields: [text('ay', 'Ay'), number('gider', 'Gider (₺)'), number('gelir', 'Gelir (₺)')],
-      params: [{ id: 'hedef', label: 'Aylık birikim hedefi (₺)', value: 1000, min: 0, max: 100000 }],
-      computed: [{ id: 'bakiye', label: 'Kalan (₺)', formula: 'gelir - gider' }],
+      fields: [text('ay', 'Ay'), number('gider', 'Gider (TL)'), number('gelir', 'Gelir (TL)')],
+      params: [{ id: 'hedef', label: 'Aylık birikim hedefi (TL)', value: 1000, min: 0, max: 100000 }],
+      computed: [{ id: 'bakiye', label: 'Kalan (TL)', formula: 'gelir - gider' }],
       rules: [
         { when: 'bakiye < 0', label: 'Açık var', tone: 'bad' },
         { when: 'bakiye < hedef', label: 'Hedefin altında', tone: 'warn' },
         { when: 'bakiye >= hedef', label: 'Hedefe ulaştın', tone: 'good' },
       ],
       summaries: [
-        { id: 'toplam', agg: 'sum', of: 'bakiye', label: 'Toplam kalan (₺)' },
-        { id: 'harcama', agg: 'avg', of: 'gider', label: 'Ortalama gider (₺)' },
+        { id: 'toplam', agg: 'sum', of: 'bakiye', label: 'Toplam kalan (TL)' },
+        { id: 'harcama', agg: 'avg', of: 'gider', label: 'Ortalama gider (TL)' },
       ],
     }),
   },
@@ -92,11 +92,11 @@ export const TEMPLATES: readonly Template[] = [
     blurb: 'Eşit taksitli alışverişlerinde kalan borcu ve aylık ödemeyi gör.',
     spec: records({
       title: 'Taksit takibi', theme: 'paper',
-      fields: [text('alisveris', 'Alışveriş'), number('tutar', 'Taksit tutarı (₺)', 0.01), number('adet', 'Kalan taksit sayısı')],
+      fields: [text('alisveris', 'Alışveriş'), number('tutar', 'Taksit tutarı (TL)', 0.01), number('adet', 'Kalan taksit sayısı')],
       params: [],
       computed: [
-        { id: 'borc', label: 'Kalan borç (₺)', formula: 'tutar * adet' },
-        { id: 'aylik', label: 'Aylık ödeme (₺)', formula: 'min(borc, tutar)' },
+        { id: 'borc', label: 'Kalan borç (TL)', formula: 'tutar * adet' },
+        { id: 'aylik', label: 'Aylık ödeme (TL)', formula: 'min(borc, tutar)' },
       ],
       rules: [
         { when: 'adet == 0', label: 'Ödendi', tone: 'good' },
@@ -104,8 +104,8 @@ export const TEMPLATES: readonly Template[] = [
         { when: 'adet > 1', label: 'Devam ediyor', tone: 'warn' },
       ],
       summaries: [
-        { id: 'toplam', agg: 'sum', of: 'borc', label: 'Toplam borç (₺)' },
-        { id: 'odeme', agg: 'sum', of: 'aylik', label: 'Aylık toplam (₺)' },
+        { id: 'toplam', agg: 'sum', of: 'borc', label: 'Toplam borç (TL)' },
+        { id: 'odeme', agg: 'sum', of: 'aylik', label: 'Aylık toplam (TL)' },
       ],
     }),
   },
@@ -147,11 +147,11 @@ export const TEMPLATES: readonly Template[] = [
     blurb: 'Saatlik ücretle iş bedelini hesapla, alınan ve beklenen ödemeleri izle.',
     spec: records({
       title: 'İş ve tahsilat', theme: 'paper',
-      fields: [text('is_adi', 'İş adı'), number('saat', 'Çalışma süresi (saat)'), number('ucret', 'Saatlik ücret (₺)'), number('odenen', 'Alınan ödeme (₺)')],
+      fields: [text('is_adi', 'İş adı'), number('saat', 'Çalışma süresi (saat)'), number('ucret', 'Saatlik ücret (TL)'), number('odenen', 'Alınan ödeme (TL)')],
       params: [],
       computed: [
-        { id: 'bedel', label: 'İş bedeli (₺)', formula: 'round(saat * ucret * 100) / 100' },
-        { id: 'alacak', label: 'Kalan alacak (₺)', formula: 'max(0, bedel - odenen)' },
+        { id: 'bedel', label: 'İş bedeli (TL)', formula: 'round(saat * ucret * 100) / 100' },
+        { id: 'alacak', label: 'Kalan alacak (TL)', formula: 'max(0, bedel - odenen)' },
       ],
       rules: [
         { when: 'odenen >= bedel + 1', label: 'Fazla ödeme', tone: 'warn' },
@@ -160,8 +160,8 @@ export const TEMPLATES: readonly Template[] = [
         { when: 'alacak > 0', label: 'Ödeme bekleniyor', tone: 'warn' },
       ],
       summaries: [
-        { id: 'tahsilat', agg: 'sum', of: 'odenen', label: 'Tahsil edilen (₺)' },
-        { id: 'beklenen', agg: 'sum', of: 'alacak', label: 'Beklenen ödeme (₺)' },
+        { id: 'tahsilat', agg: 'sum', of: 'odenen', label: 'Tahsil edilen (TL)' },
+        { id: 'beklenen', agg: 'sum', of: 'alacak', label: 'Beklenen ödeme (TL)' },
       ],
     }),
   },

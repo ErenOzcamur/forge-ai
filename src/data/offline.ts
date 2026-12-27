@@ -1,6 +1,9 @@
 // Last confirmed tool definitions, per account, so saved tools still open without a network.
 // Records are never cached here.
-import type { KeyValue, Repo, Tool } from './repo'
+import { UNREACHABLE, type KeyValue, type Repo, type Tool } from './repo'
+
+// Android can report itself online in airplane mode or on Wi-Fi with no internet, so the failed request counts too.
+const isOffline = (error: unknown) => navigator.onLine === false || (error instanceof Error && error.message === UNREACHABLE)
 
 export interface Cache extends KeyValue {
   removeItem(key: string): void
@@ -35,7 +38,7 @@ export function withSpecCache(repo: Repo, storage: Cache, userId: string): Repo 
         return tools
       } catch (error) {
         const cached = read()
-        if (navigator.onLine || !cached.length) throw error
+        if (!isOffline(error) || !cached.length) throw error
         return cached
       }
     },
@@ -44,7 +47,7 @@ export function withSpecCache(repo: Repo, storage: Cache, userId: string): Repo 
         return await repo.getTool(id)
       } catch (error) {
         const cached = read().find((t) => t.id === id)
-        if (navigator.onLine || !cached) throw error
+        if (!isOffline(error) || !cached) throw error
         return cached
       }
     },

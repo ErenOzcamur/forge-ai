@@ -1,0 +1,44 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- tapOn: "Şablonlar"
+- extendedWaitUntil: { visible: "9 şablon", timeout: 10000 }
+- scrollUntilVisible: { element: ".*Maç skoru.*", direction: DOWN }
+- waitForAnimationToEnd
+- tapOn: ".*Maç skoru.*"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 15000 }
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Ev sahibi \\+1", timeout: 20000 }
+# The buttons stay disabled until the records are read.
+- waitForAnimationToEnd
+# Fast taps must all be counted and written.
+- repeat:
+    times: 17
+    commands:
+      - tapOn: { text: "Ev sahibi \\+1", retryTapIfNoChange: false, waitToSettleTimeoutMs: 100 }
+- repeat:
+    times: 4
+    commands:
+      - tapOn: { text: "Konuk \\+1", retryTapIfNoChange: false, waitToSettleTimeoutMs: 100 }
+- waitForAnimationToEnd
+- takeScreenshot: z8-skor
+- killApp
+- launchApp
+- extendedWaitUntil: { visible: ".*Maç skoru.*", timeout: 30000 }
+- tapOn: ".*Maç skoru.*"
+- extendedWaitUntil: { visible: "Ev sahibi \\+1", timeout: 20000 }
+- assertVisible: "17"
+- assertVisible: "4"
+- takeScreenshot: z9-skor-kalici
+# Cancelling the reset keeps the score.
+- tapOn: "Yeni maç"
+- waitForAnimationToEnd
+- takeScreenshot: z10-sifirlama-onayi
+- back
+- waitForAnimationToEnd
+- assertVisible: "17"

@@ -1,0 +1,15 @@
+# Signs the test account in when an earlier flow left the app signed out.
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön|Hesap oluştur).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Hesap oluştur" }
+    commands:
+      - tapOn: "E-posta"
+      - inputText: ${EMAIL}
+      - tapOn: "Parola"
+      - inputText: ${PASSWORD}
+      - hideKeyboard
+      - tapOn: "Giriş yap"
+      - extendedWaitUntil: { visible: ".*kuralım.*", timeout: 30000 }

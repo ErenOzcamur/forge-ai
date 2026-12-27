@@ -2,6 +2,8 @@
 import { checkEdit, parseSpec, type AppSpec } from '../core/spec'
 import type { RecordData, Row } from '../core/engine'
 
+export const UNREACHABLE = 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'
+
 export type Source = 'text' | 'sketch' | 'manual' | 'restore'
 
 export interface Tool {

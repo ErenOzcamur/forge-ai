@@ -1,0 +1,27 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 30000 }
+- takeScreenshot: z5-cevrimdisi-acilis
+- tapOn: "Aracını anlat.*"
+- inputText: "harcama takibi"
+- tapOn: "Gönder"
+- extendedWaitUntil: { notVisible: "İptal", timeout: 45000 }
+- assertNotVisible: "Kaydet ve kullan"
+- takeScreenshot: z6-cevrimdisi-istek
+- setAirplaneMode: disabled
+# Same sentence again once the network is back: the text must still be in the box.
+- extendedWaitUntil: { visible: "xxxx", timeout: 8000, optional: true }
+- tapOn: "Gönder"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 60000 }
+- takeScreenshot: z7-ag-geri
+- back
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 15000 }

@@ -1,12 +1,15 @@
 /* Forge "Tezgâh": graphite bench, one ember accent, mono for every measured value.
    Two devices carry the identity: the dotted bench surface (drafts live on it) and the ruler (ticks mark what is measured). */
+/* Martian Mono draws the lira sign as a blank: that one character comes from the text face. */
+@font-face { font-family: 'Lira'; unicode-range: U+20BA; font-weight: 100 900;
+  src: url('@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-ext-wght-normal.woff2') format('woff2'); }
 :root {
   --bg: #0e0f11; --surface: #15171a; --raised: #1c1f23; --line: #272a30; --line-2: #3a3f47;
   --text: #ecedee; --muted: #9299a2; --ember: #ff5c28; --on-ember: #170a05;
   --good: #63d297; --bad: #ff7a70; --warn: #f2c14e;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --display: 'Bricolage Grotesque Variable', sans-serif;
-  --mono: 'Martian Mono Variable', ui-monospace, monospace;
+  --mono: 'Lira', 'Martian Mono Variable', ui-monospace, monospace;
   --dots: radial-gradient(var(--line-2) 1px, transparent 1.5px) 0 0 / 16px 16px;
   --ticks: repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 8px);
   --ruler: var(--ticks) bottom / 100% 5px no-repeat, repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 40px) bottom / 100% 10px no-repeat;

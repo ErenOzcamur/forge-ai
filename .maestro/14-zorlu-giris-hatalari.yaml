@@ -1,0 +1,29 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+- tapOn: "Çıkış"
+- waitForAnimationToEnd
+- tapOn: { text: "Çıkış yap", optional: true }
+- extendedWaitUntil: { visible: "Hesap oluştur", timeout: 6000, optional: true }
+- runFlow:
+    when: { notVisible: "Hesap oluştur" }
+    commands:
+      - tapOn: { point: "50%,86%" }
+- extendedWaitUntil: { visible: "Hesap oluştur", timeout: 15000 }
+- tapOn: "E-posta"
+- inputText: ${EMAIL}
+- tapOn: "Parola"
+- inputText: "yanlis-parola-123"
+- hideKeyboard
+- tapOn: "Giriş yap"
+- extendedWaitUntil: { visible: ".*parola hatalı.*", timeout: 20000 }
+- takeScreenshot: z15-yanlis-parola
+- tapOn: "Hesap oluştur"
+- tapOn: "Kayıt ol"
+- extendedWaitUntil: { visible: ".*(zaten kayıtlı|Parola en az).*", timeout: 20000 }
+- takeScreenshot: z16-kayitli-eposta

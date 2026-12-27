@@ -1,0 +1,30 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön).*", timeout: 30000 }
+- runFlow:
+    when: { visible: "Forge.a dön" }
+    commands:
+      - tapOn: "Forge.a dön"
+# Killed in the middle of a generation: opens again, nothing half-made appears.
+- tapOn: "Aracını anlat.*"
+- inputText: "spor salonu takibi, hareket ve tekrar sayisi"
+- tapOn: "Gönder"
+- extendedWaitUntil: { visible: "İptal", timeout: 5000 }
+- killApp
+- launchApp
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 30000 }
+- assertNotVisible: "Kaydet ve kullan"
+- takeScreenshot: z11-oldurme-sonrasi
+# Sent to the background during a generation: the draft is there on return.
+- tapOn: "Aracını anlat.*"
+- inputText: "spor salonu takibi, hareket ve tekrar sayisi"
+- tapOn: "Gönder"
+- pressKey: home
+- extendedWaitUntil: { visible: "xxxx", timeout: 9000, optional: true }
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 45000 }
+- takeScreenshot: z12-arkaplandan-donus
+# Leaving the draft by back keeps it recoverable.
+- back
+- extendedWaitUntil: { visible: ".*Kaydedilmemiş taslağa dön.*", timeout: 10000 }

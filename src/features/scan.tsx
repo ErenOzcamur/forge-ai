@@ -69,8 +69,8 @@ export function Scan({ busy, error, onSend, onCancel }: Props) {
         {busy && <Waiting text={busy} />}
         <div>
           {busy
-            ? <button className="btn" onClick={onCancel}>İptal</button>
-            : <button className="btn primary" disabled={!image} onClick={() => onSend(image!.split(',')[1]!, note.trim())}>Çizimi yorumla</button>}
+            ? <button key="cancel" type="button" className="btn" onClick={onCancel}>İptal</button>
+            : <button key="send" className="btn primary" disabled={!image} onClick={() => onSend(image!.split(',')[1]!, note.trim())}>Çizimi yorumla</button>}
         </div>
       </div>
     </>

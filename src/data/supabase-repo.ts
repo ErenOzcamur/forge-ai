@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { parseSpec, type AppSpec } from '../core/spec'
 import type { RecordData, Row } from '../core/engine'
-import { assertSpec, ConflictError, type Repo, type Source, type Tool, type Version } from './repo'
+import { assertSpec, ConflictError, UNREACHABLE, type Repo, type Source, type Tool, type Version } from './repo'
 
 // PostgREST caps a response (1000 rows by default), so long lists are read in pages.
 const PAGE = 500
@@ -21,7 +21,7 @@ export function toRepoError(error: DbError): Error {
     code === 'P0002' || code === '23503' ? 'Araç bulunamadı'
     : code === '42501' || code.startsWith('PGRST3') ? 'Oturumun doğrulanamadı. Yeniden giriş yap.'
     : code === '23514' ? 'Veri sunucu sınırlarını aşıyor veya geçersiz'
-    : /fetch|network|load failed/i.test(message) ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'
+    : /fetch|network|load failed/i.test(message) ? UNREACHABLE
     : `Sunucu hatası${code ? ` (${code})` : ''}. Tekrar dene.`
   return new Error(text, { cause: error })
 }

@@ -123,6 +123,8 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     scoreRow.current = next
     setRows([next])
     queue.current = queue.current.then(async () => {
+      // A newer tap carries the full score, so only the latest is written: fast tapping leaves little unsaved.
+      if (tap !== taps.current) return
       try {
         await repo.saveRecord(id, next)
         setError(null)
