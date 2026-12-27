@@ -6,3 +6,4 @@ dist
 *.keystore
 android/app/build
 android/.gradle
+test-results
