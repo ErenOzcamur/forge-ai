@@ -18,6 +18,8 @@ supabase db push                            # applies supabase/migrations
 supabase functions deploy forge-generate --use-api
 ```
 
+`WARN: failed to read file: open src/core/spec` during deploy is harmless: the `.ts` files are uploaded.
+
 Without the CLI, run the file in `supabase/migrations/` once in the SQL Editor. The function still needs the CLI.
 
 Leave the function's **Verify JWT** setting on (the default).
@@ -54,11 +56,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 1. Sign up in the app and create a tool from text. Restart the app: the tool is still there.
 2. Add a record, edit the tool by text, open version history.
 3. Create a tool from a photo of a sketch.
-4. Sign in as a second user: the first user's tools must not appear.
+4. Sign in as a second user: the first user's tools must not appear. Then turn off **Allow new users to sign up**
+   (Authentication > Sign In / Providers): the generation limit is per account, so open sign-up lets anyone use up the quota.
 5. Five generations within a minute: the fifth is refused.
 
 If generation fails: `supabase functions list` shows whether it is deployed; the dashboard's function logs show
-`gemini_error` with the HTTP status (401/403/404: wrong key or model id; 429: quota). Prompts, images and keys are never logged.
+`gemini_error` with the HTTP status and reason (`API_KEY_INVALID` or 401/403: wrong key; 404: wrong model id;
+other 400: request refused; 429: quota). Prompts, images and keys are never logged.
 
 ## Developer only: try the prompt without Gemini
 

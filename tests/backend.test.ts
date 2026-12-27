@@ -101,6 +101,10 @@ describe('gemini call', () => {
     await expect(generate(request, d)).resolves.toMatchObject({ kind: 'spec', model: 'fallback' })
     expect(String(d.fetch.mock.calls[1]![0])).toContain('fallback')
   })
+  test('falls back when the first model does not exist', async () => {
+    const d = deps(new Response('', { status: 404 }), gemini(good))
+    await expect(generate(request, d)).resolves.toMatchObject({ model: 'fallback' })
+  })
   test('repairs once', async () => {
     const d = deps(gemini({ kind: 'spec', spec: {} }), gemini(good))
     await expect(generate(request, d)).resolves.toMatchObject({ kind: 'spec', model: 'primary' })
@@ -110,6 +114,7 @@ describe('gemini call', () => {
     ['second invalid answer', [gemini({}), gemini({})], 'invalid_output'],
     ['quota on both', [new Response('', { status: 429 }), new Response('', { status: 429 })], 'quota'],
     ['bad key', [new Response('', { status: 403 })], 'not_configured'],
+    ['invalid key', [new Response('{"error":{"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}', { status: 400 })], 'not_configured'],
     ['bad request', [new Response('', { status: 400 })], 'model_failed'],
   ])('fails on %s', async (_name, responses, expected) => {
     await expect(generate(request, deps(...responses))).rejects.toMatchObject({ code: expected })

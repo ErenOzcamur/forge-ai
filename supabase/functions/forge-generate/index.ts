@@ -25,7 +25,8 @@ async function handle(request: Request): Promise<Response> {
   const token = request.headers.get('authorization')?.replace(/^Bearer /i, '')
   if (!token) throw new GenError('unauthenticated', 401)
   const client = createClient(Deno.env.get('SUPABASE_URL')!, publicKey(), {
-    global: { headers: { authorization: `Bearer ${token}` } },
+    // Capital A: supabase-js sets the same key; a second spelling is sent as "Bearer x, Bearer x" and rejected.
+    global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const { data, error } = await client.auth.getUser(token)

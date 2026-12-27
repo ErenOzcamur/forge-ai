@@ -128,7 +128,7 @@ interface Content {
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/'
 
-/** Tries each model in order; only 429 and 5xx move on to the next one. */
+/** Tries each model in order; only 404 (model not available), 429 and 5xx move on to the next one. */
 async function callGemini(contents: Content[], models: readonly string[], deps: Deps): Promise<{ text: string; model: string }> {
   let status = 0
   for (const model of models) {
@@ -153,9 +153,11 @@ async function callGemini(contents: Content[], models: readonly string[], deps: 
       return { text: parts.filter((p) => !p.thought).map((p) => p.text ?? '').join(''), model }
     }
     status = response.status
-    await response.body?.cancel()
-    console.error(JSON.stringify({ event: 'gemini_error', model, status }))
-    if (status !== 429 && status < 500) break
+    const failure = await response.json().catch(() => null)
+    const reason = failure?.error?.details?.find?.((d: { reason?: string }) => d?.reason)?.reason ?? failure?.error?.status
+    console.error(JSON.stringify({ event: 'gemini_error', model, status, reason }))
+    if (reason === 'API_KEY_INVALID') status = 401 // Gemini answers a wrong key with 400
+    if (status !== 404 && status !== 429 && status < 500) break
   }
   if (status === 429) throw new GenError('quota', 429)
   if (status === 401 || status === 403 || status === 404) throw new GenError('not_configured', 503)

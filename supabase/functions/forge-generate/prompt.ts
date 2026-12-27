@@ -49,7 +49,8 @@ const object = (properties: Record<string, unknown>, required = Object.keys(prop
   required,
   additionalProperties: false,
 })
-const list = (items: unknown, maxItems: number, minItems = 0) => ({ type: 'array', items, minItems, maxItems })
+// No minItems/maxItems: Gemini may refuse nested array limits as too complex (400). The prompt states them, parseSpec enforces them.
+const list = (items: unknown) => ({ type: 'array', items })
 
 const spec = object(
   {
@@ -59,26 +60,23 @@ const spec = object(
     theme: choice('paper', 'midnight'),
     fields: list(
       object({ id: string, type: choice('text', 'number'), label: string, required: boolean, min: number, max: number, hidden: boolean }, ['id', 'type', 'label']),
-      8,
-      1,
     ),
-    params: list(object({ id: string, label: string, value: number, min: number, max: number }), 4),
-    computed: list(object({ id: string, label: string, formula: string }), 3),
-    rules: list(object({ when: string, label: string, tone: choice('good', 'bad', 'warn') }), 4),
-    summaries: list(object({ id: string, agg: choice('avg', 'sum', 'count', 'min', 'max'), of: string, label: string }), 4),
+    params: list(object({ id: string, label: string, value: number, min: number, max: number })),
+    computed: list(object({ id: string, label: string, formula: string })),
+    rules: list(object({ when: string, label: string, tone: choice('good', 'bad', 'warn') })),
+    summaries: list(object({ id: string, agg: choice('avg', 'sum', 'count', 'min', 'max'), of: string, label: string })),
     actions: list(
       object(
-        { id: string, label: string, steps: list(object({ op: choice('add', 'set'), field: string, by: number, value: number }, ['op', 'field']), 8, 1), confirm: boolean },
+        { id: string, label: string, steps: list(object({ op: choice('add', 'set'), field: string, by: number, value: number }, ['op', 'field'])), confirm: boolean },
         ['id', 'label', 'steps'],
       ),
-      8,
     ),
   },
   ['schemaVersion', 'title', 'mode', 'theme', 'fields', 'params', 'computed', 'rules', 'summaries', 'actions'],
 )
 
 export const RESPONSE_SCHEMA = object(
-  { kind: choice('spec', 'clarify', 'unsupported'), spec, uncertain: list(string, 6), question: string, options: list(string, 3), message: string },
+  { kind: choice('spec', 'clarify', 'unsupported'), spec, uncertain: list(string), question: string, options: list(string), message: string },
   ['kind'],
 )
 
