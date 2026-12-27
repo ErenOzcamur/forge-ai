@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Generate, GenerateRequest, GenerateResult } from '../data/ai-types'
 import { message } from './kit'
 
@@ -9,6 +9,10 @@ export function useGenerate(generate: Generate | null) {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const current = useRef<AbortController | null>(null)
+  useEffect(() => () => {
+    current.current?.abort()
+    current.current = null
+  }, [])
 
   const cancel = () => {
     current.current?.abort()

@@ -59,6 +59,8 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
   const [question, setQuestion] = useState<{ question: string; options: string[]; prompt: string } | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const ai = useGenerate(generate)
+  // Leaving a page (also with the hardware back button) drops its pending request.
+  useEffect(() => ai.cancel, [page])
 
   const open = (spec: AppSpec, source: Source, label: string, uncertain: string[] = []) => {
     setDraft({ id: crypto.randomUUID(), spec, source, note: label, uncertain })

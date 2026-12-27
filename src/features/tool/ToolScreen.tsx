@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluateRecord, runAction, summarize, type RecordData, type Row } from '../../core/engine'
-import { checkEdit, type AppSpec } from '../../core/spec'
+import { checkEdit, restoreSpec, type AppSpec } from '../../core/spec'
 import type { Generate } from '../../data/ai-types'
 import type { Repo, Source, Tool, Version } from '../../data/repo'
 import { back, CommandBar, Confirm, go, Icon, message, Sheet, show } from '../../ui/kit'
@@ -25,7 +25,9 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
-  const [undo, setUndo] = useState<AppSpec | null>(null)
+  const [undo, setUndo] = useState<{ spec: AppSpec; revision: number } | null>(null)
+  // Records must be read before they may be written, or a cached tool would overwrite them.
+  const [ready, setReady] = useState(false)
   const [title, setTitle] = useState('')
   const ai = useGenerate(generate)
 
@@ -34,7 +36,10 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     try {
       const found = await repo.getTool(id)
       setTool(found)
-      if (found) setRows(await repo.listRecords(id))
+      if (found) {
+        setRows(await repo.listRecords(id))
+        setReady(true)
+      }
     } catch (failure) {
       setError(message(failure))
     } finally {
@@ -52,6 +57,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
 
   // Counter taps update the screen at once and are written one after another.
   const queue = useRef(Promise.resolve())
+  const taps = useRef(0)
   const scoreRow = useRef<Row | null>(null)
   scoreRow.current = rows[0] ?? scoreRow.current
 
@@ -87,11 +93,13 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     write(async () => {
       const updated = await repo.commitVersion(id, expected, next, source)
       setTool(updated)
-      setUndo(source === 'restore' ? null : spec)
+      setUndo(source === 'restore' ? null : { spec, revision: updated.revision })
     })
 
   const press = (actionId: string) => {
-    const current: Row = scoreRow.current ?? { id: crypto.randomUUID(), data: {} }
+    // One scoreboard per tool: its row is keyed by the tool itself.
+    const current: Row = scoreRow.current ?? { id, data: {} }
+    const tap = ++taps.current
     const next = { id: current.id, data: runAction(actionSpec, actionId, current.data) }
     scoreRow.current = next
     setRows([next])
@@ -101,6 +109,8 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
         setError(null)
       } catch (failure) {
         setError(`Kaydedilemedi: ${message(failure)}`)
+        // A newer tap carries the full score and will be written next; only the last one rolls back.
+        if (tap !== taps.current) return
         scoreRow.current = null
         const stored = await repo.listRecords(id).catch(() => null)
         if (stored) setRows(stored)
@@ -127,7 +137,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     const step = stepOf(a)
     const after = runAction(actionSpec, a.id, score)
     return (
-      <button key={a.id} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={counters.every((f) => after[f.id] === score[f.id])}
+      <button key={a.id} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={!ready || counters.every((f) => after[f.id] === score[f.id])}
         onClick={() => (a.confirm ? setPanel({ kind: 'reset', actionId: a.id }) : press(a.id))}>
         {step && actionSpec !== spec ? <span className="mono">{step.by > 0 ? '+' : '−'}{show(Math.abs(step.by))}</span> : a.label}
       </button>
@@ -164,11 +174,11 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
 
       {(error && !panel) && <p className="error" role="alert">{error} <button className="btn" onClick={() => void load()}>Yenile</button></p>}
       {(ai.error ?? note) && <p className="card" role="alert">{ai.error ?? note}</p>}
-      {undo && (
+      {undo?.revision === revision && (
         <div className="bar applied">
           <Icon name="check" size={18} />
           <span className="grow mono">v{revision} uygulandı</span>
-          <button className="btn quiet" disabled={saving} onClick={() => void commit(undo, 'restore')}><Icon name="undo" size={16} />Geri al</button>
+          <button className="btn quiet" disabled={saving} onClick={() => void commit(restoreSpec(spec, undo.spec), 'restore', undo.revision)}><Icon name="undo" size={16} />Geri al</button>
         </div>
       )}
 
@@ -198,7 +208,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
               ))}
             </div>
           )}
-          <button className="btn primary" onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
+          <button className="btn primary" disabled={!ready} onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
           {rows.length === 0 && <p className="muted">Henüz kayıt yok.</p>}
           <div className="list">
             {rows.map((row) => {
@@ -245,7 +255,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
       )}
       {panel?.kind === 'history' && (
         <HistorySheet load={loadVersions} current={revision} onClose={close}
-          onTry={(v: Version) => setPanel({ kind: 'change', spec: v.spec, source: 'restore', revision })} />
+          onTry={(v: Version) => setPanel({ kind: 'change', spec: restoreSpec(spec, v.spec), source: 'restore', revision })} />
       )}
       {panel?.kind === 'clarify' && (
         <Sheet title={panel.question} onClose={close}>

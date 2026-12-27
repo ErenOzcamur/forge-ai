@@ -199,7 +199,8 @@ export function RecordSheet({ spec, row, saving, error, onSave, onDelete, onClos
     if (!result.ok) return setErrors(result.errors)
     setErrors({})
     // Hidden fields keep their stored values.
-    const kept = Object.fromEntries(spec.fields.filter((f) => f.hidden && row?.data[f.id] !== undefined).map((f) => [f.id, row!.data[f.id]!]))
+    const edited = new Set(spec.fields.filter((f) => !f.hidden).map((f) => f.id))
+    const kept = Object.fromEntries(Object.entries(row?.data ?? {}).filter(([key]) => !edited.has(key)))
     onSave({ ...result.data, ...kept })
   }
 
