@@ -41,6 +41,7 @@ export function Manual({ onSpec }: { onSpec: (spec: AppSpec) => void }) {
         </div>
       ))}
       <button className="btn" disabled={rows.length >= 8} onClick={() => setRows([...rows, { label: '', type: 'number' }])}><Icon name="plus" size={18} />Alan ekle</button>
+      <p className="hint">En fazla 8 alan. Hesap gerekirse kaydettikten sonra ekle: araç menüsündeki Örnekle öğret, iki sayı alanından yapay zekâsız hesap kurar.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dock"><div><button className="btn primary" onClick={submit}>Taslağı gör</button></div></div>
     </>

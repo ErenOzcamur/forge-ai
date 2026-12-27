@@ -101,6 +101,11 @@ describe('gemini call', () => {
     await expect(generate(request, d)).resolves.toMatchObject({ kind: 'spec', model: 'fallback' })
     expect(String(d.fetch.mock.calls[1]![0])).toContain('fallback')
   })
+  test('retries when the first attempt stalls', async () => {
+    const d = deps(gemini(good))
+    d.fetch.mockRejectedValueOnce(new DOMException('stalled', 'TimeoutError'))
+    await expect(generate(request, d)).resolves.toMatchObject({ kind: 'spec', model: 'fallback' })
+  })
   test('falls back when the first model does not exist', async () => {
     const d = deps(new Response('', { status: 404 }), gemini(good))
     await expect(generate(request, d)).resolves.toMatchObject({ model: 'fallback' })

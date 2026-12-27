@@ -1,0 +1,18 @@
+.insights { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.insights h2 { font-size: 16px; }
+.insights > div + div { padding-top: 12px; border-top: 1px solid var(--line); }
+.insights ul { list-style: none; margin: 0; padding: 0; }
+.insights-strip { display: flex; gap: 2px; height: 7px; margin: 10px 0 8px; border-radius: 4px; overflow: hidden; }
+.insights-key { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.insights-key li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.insights-key li span { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.insights-bars { max-height: 156px; overflow-y: auto; }
+.insights-bars li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+  gap: 8px; align-items: center; min-height: 29px;
+}
+.insights-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insights-bars .mono { text-align: right; }
+.insights-track { position: relative; height: 7px; background: var(--line); border-radius: 3px; }
+.insights-track span { position: absolute; inset-block: -3px; width: 1px; background: var(--muted); }
+.insights-track b { position: absolute; inset-block: 0; border-radius: 3px; background: var(--text); }

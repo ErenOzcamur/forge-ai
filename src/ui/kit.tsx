@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { canDictate, dictate } from './speech'
 
 export const message = (error: unknown): string => (error instanceof Error ? error.message : 'Beklenmeyen bir hata oluştu')
 
@@ -47,8 +48,10 @@ const ICONS = {
   tag: 'M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5zM8.5 8.5v.01',
   sigma: 'M17 6.5V5H7l6 7-6 7h10v-1.5',
   press: 'M4 9h16v6H4zM9 12h6',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   rows: 'M4 7h16M4 12h16M4 17h10',
   score: 'M12 4v8M8 8h8M8 18h8',
+  shapes: 'M4 5h16v5H4zM4 14h7v5H4zM15 14h5v5h-5z',
 }
 export type IconName = keyof typeof ICONS
 
@@ -140,15 +143,31 @@ interface CommandProps {
   placeholder: string
   busy: string | null
   initial?: string
+  /** A problem with the last request. Shown above the input, where the request was made. */
+  notice?: string | null
   onSend: (text: string) => Promise<boolean>
   onCancel: () => void
   onCamera?: () => void
 }
 
 /** The one input of the app: type what you want. Text is kept if the request fails. */
-export function CommandBar({ placeholder, busy, initial = '', onSend, onCancel, onCamera }: CommandProps) {
+export function CommandBar({ placeholder, busy, initial = '', notice, onSend, onCancel, onCamera }: CommandProps) {
   const [text, setText] = useState(initial)
   useEffect(() => setText(initial), [initial])
+  const [hasMic, setHasMic] = useState(false)
+  const [micError, setMicError] = useState<string | null>(null)
+  useEffect(() => void canDictate().then(setHasMic), [])
+  // The sentence lands in the box for the user to check; nothing is sent by voice alone.
+  const listen = async () => {
+    setMicError(null)
+    try {
+      const said = await dictate()
+      if (said) setText((current) => `${current} ${said}`.trim().slice(0, 1200))
+    } catch (error) {
+      setMicError(message(error))
+    }
+  }
+  const problem = micError ?? notice
   const send = async () => {
     if (!text.trim() || busy) return
     if (await onSend(text.trim())) setText('')
@@ -161,6 +180,7 @@ export function CommandBar({ placeholder, busy, initial = '', onSend, onCancel, 
   }
   return (
     <div className="command">
+      {problem && !busy && <p className="card" role="alert">{problem}</p>}
       {busy && <Waiting text={busy} />}
       <form className={busy ? 'is-busy' : undefined} onSubmit={(e) => { e.preventDefault(); void send() }}>
         {onCamera && (
@@ -168,6 +188,9 @@ export function CommandBar({ placeholder, busy, initial = '', onSend, onCancel, 
         )}
         <textarea rows={1} maxLength={1200} value={text} placeholder={placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
+        {hasMic && !busy && (
+          <button type="button" className="btn ghost icon" onClick={() => void listen()} aria-label="Sesle anlat"><Icon name="mic" size={22} /></button>
+        )}
         {busy
           ? <button type="button" className="btn" onClick={onCancel}>İptal</button>
           : <button className="btn primary icon" disabled={!text.trim()} aria-label="Gönder"><Icon name="send" /></button>}

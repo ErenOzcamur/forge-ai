@@ -147,7 +147,7 @@ export function GoalSheet({ spec, row, onClose }: { spec: AppSpec; row: Row; onC
         </select>
       </label>
       {value === null
-        ? <p className="card">Bu koşullarda “{rule.label}” sonucuna ulaşılamıyor.</p>
+        ? <p className="card">“{rule.label}” sonucunu veren bir değer bulunamadı (100.000 adıma kadar arandı).</p>
         : (
           <div className="result">
             <p>{rowName(spec, row.data)} için en düşük <b>{field.label}</b></p>

@@ -127,14 +127,18 @@ interface Content {
 }
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/'
+const ATTEMPT_MS = 12_000
 
 /** Tries each model in order; only 404 (model not available), 429 and 5xx move on to the next one. */
 async function callGemini(contents: Content[], models: readonly string[], deps: Deps): Promise<{ text: string; model: string }> {
   let status = 0
-  for (const model of models) {
-    const response = await deps.fetch(`${API}${encodeURIComponent(model)}:generateContent`, {
+  for (const [attempt, model] of models.entries()) {
+    // A stalled request must not eat the whole deadline: every try but the last is cut short.
+    const last = attempt === models.length - 1
+    const signal = last ? deps.signal : AbortSignal.any([AbortSignal.timeout(ATTEMPT_MS), ...(deps.signal ? [deps.signal] : [])])
+    const request = deps.fetch(`${API}${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
-      signal: deps.signal,
+      signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': deps.apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -147,6 +151,14 @@ async function callGemini(contents: Content[], models: readonly string[], deps: 
         },
       }),
     })
+    let response: Response
+    try {
+      response = await request
+    } catch (cause) {
+      if (last || deps.signal?.aborted) throw cause
+      console.error(JSON.stringify({ event: 'gemini_stalled', model }))
+      continue
+    }
     if (response.ok) {
       const body = await response.json()
       const parts: { text?: string; thought?: boolean }[] = body?.candidates?.[0]?.content?.parts ?? []

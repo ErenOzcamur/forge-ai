@@ -54,7 +54,7 @@ export function Studio({ repo, draft, onChange, onDone }: Props) {
         key: field.id,
         icon: field.type === 'number' ? 'number' : 'text',
         body: (
-          <label className="field">{field.type === 'number' ? 'Sayı alanı' : 'Metin alanı'}{field.min !== undefined && ` · ${field.min}–${field.max ?? ''}`}
+          <label className="field">{field.type === 'number' ? 'Sayı alanı' : 'Metin alanı'}{field.min !== undefined && ` · ${field.max === undefined ? `en az ${field.min}` : `${field.min}–${field.max}`}`}
             <input className="input" maxLength={36} value={field.label}
               onChange={(e) => rename({ fields: spec.fields.map((f) => (f.id === field.id ? { ...f, label: e.target.value } : f)) })} />
           </label>
@@ -92,6 +92,7 @@ export function Studio({ repo, draft, onChange, onDone }: Props) {
           </Fragment>
         ))}
       </div>
+      <p className="hint">Kaydedince araç açılır ve {spec.mode === 'score' ? 'düğmeleri kullanmaya' : 'kayıt eklemeye'} başlarsın. Parçaları sonradan da değiştirebilirsin; her değişiklik yeni bir sürüm olur.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dock">
         <div>

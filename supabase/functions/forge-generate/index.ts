@@ -53,7 +53,7 @@ async function handle(request: Request): Promise<Response> {
   const started = Date.now()
   const result = await generate(input, {
     apiKey,
-    models: [Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash', Deno.env.get('GEMINI_FALLBACK_MODEL') || 'gemini-3.5-flash-lite'],
+    models: [Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite', Deno.env.get('GEMINI_FALLBACK_MODEL') || 'gemini-3.5-flash-lite'],
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(DEADLINE_MS[input.task])]),
     fetch,
   })

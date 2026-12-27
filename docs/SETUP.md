@@ -35,7 +35,7 @@ Leave the function's **Verify JWT** setting on (the default).
 supabase secrets set GEMINI_API_KEY=<KEY>
 ```
 
-Optional model overrides (defaults `gemini-3.8-flash`, then `gemini-3.5-flash-lite` on 429/5xx):
+Optional model overrides (defaults `gemini-3.5-flash-lite`, then one retry on 429/5xx; do not use `gemini-3.8-flash`, it took over 23 s in testing):
 
 ```sh
 supabase secrets set GEMINI_MODEL=<id> GEMINI_FALLBACK_MODEL=<id>

@@ -10,7 +10,8 @@ Türkçe anlatımdan veya el çiziminden çalışan mini araçlar. React + Capac
 npm install
 npm run dev           # tarayıcıda
 npm test              # birim testleri
-npm run build && node tests/e2e.mjs
+VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run build && node tests/e2e.mjs   # yerel kip
+LIVE=1 npx vitest run tests/live.test.ts                                       # gerçek proje
 npm run apk:release   # imzalı APK: android/app/build/outputs/apk/release/
 ```
 

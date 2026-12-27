@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { TEMPLATES } from '../data/templates'
 import { Mark } from '../ui/kit'
+import { Capabilities, Ways } from './guide'
+import { TemplateCard } from './templates'
 
 const ERRORS: Record<string, string> = {
   invalid_credentials: 'E-posta veya parola hatalı.',
@@ -10,6 +13,9 @@ const ERRORS: Record<string, string> = {
   over_email_send_rate_limit: 'Çok fazla e-posta istendi. Biraz sonra dene.',
   validation_failed: 'Geçerli bir e-posta ve parola yaz.',
 }
+
+const [specimen] = TEMPLATES
+const categories = [...new Set(TEMPLATES.map((t) => t.category))]
 
 export function Auth({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState('')
@@ -33,6 +39,7 @@ export function Auth({ client }: { client: SupabaseClient }) {
       <div className="bench">
         <header className="bar"><span className="wordmark"><Mark />Forge</span></header>
         <h1>Anlat ya da çiz.<br />Telefonunda çalıştır.</h1>
+        <p className="lede">Forge bir cümleden ya da kâğıttaki çizimden kayıt tutan, hesap yapan küçük araçlar kurar. Araçların hesabında saklanır.</p>
         <i className="ruler" aria-hidden="true" />
       </div>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -42,6 +49,21 @@ export function Auth({ client }: { client: SupabaseClient }) {
         <button className="btn primary" disabled={busy}>{busy ? 'Bekle' : signingUp ? 'Kayıt ol' : 'Giriş yap'}</button>
       </form>
       <button className="btn ghost" onClick={() => { setSigningUp(!signingUp); setNotice(null) }}>{signingUp ? 'Hesabım var, giriş yap' : 'Hesap oluştur'}</button>
+      <section>
+        <h2 className="head">Üç yoldan kurulur</h2>
+        <Ways />
+      </section>
+      {specimen && (
+        <section>
+          <h2 className="head">Hazır şablonlar</h2>
+          <p className="lede">{TEMPLATES.length} şablon hazır gelir: {categories.join(', ')}. Birini seçer, adlarını değiştirir, kaydedersin. Biri şöyle:</p>
+          <TemplateCard template={specimen} />
+        </section>
+      )}
+      <section>
+        <h2 className="head">Kurduktan sonra</h2>
+        <Capabilities />
+      </section>
     </div>
   )
 }

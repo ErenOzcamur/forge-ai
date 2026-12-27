@@ -1,0 +1,20 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(Bugün hangi|Yeni kayıt).*", timeout: 20000 }
+- runFlow:
+    when: { visible: "Yeni kayıt" }
+    commands:
+      - tapOn: "Forge'a dön"
+- tapOn: "Çizimden oluştur"
+- tapOn: "Galeriden seç"
+- extendedWaitUntil: { visible: ".*(Photos|Fotoğraflar|Recent|Son).*", timeout: 15000 }
+- tapOn: { point: "16%,58%" }
+- extendedWaitUntil: { visible: "Çizimi yorumla", timeout: 15000 }
+- takeScreenshot: 06-secildi
+- tapOn: "Çizimi yorumla"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 60000 }
+- takeScreenshot: 07-cizim-taslak
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Forge'a dön", timeout: 20000 }
+- takeScreenshot: 08-skor

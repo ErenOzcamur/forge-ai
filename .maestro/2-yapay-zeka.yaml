@@ -1,0 +1,42 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(Bugün hangi|Yeni kayıt).*", timeout: 20000 }
+- runFlow:
+    when: { visible: "Yeni kayıt" }
+    commands:
+      - tapOn: "Forge'a dön"
+- tapOn: "Aracını anlat.*"
+- inputText: "Ogrenci kodu, vize ve final notu girebildigim not takipcisi"
+- tapOn: "Gönder"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 45000 }
+- takeScreenshot: 03-taslak
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Yeni kayıt", timeout: 20000 }
+- tapOn: "Yeni kayıt"
+# Record sheet is driven by position, see flow 1.
+- waitForAnimationToEnd
+- tapOn: { point: "50%,67%" }
+- inputText: "A01"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,77%" }
+- inputText: "50"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,86%" }
+- inputText: "60"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,93%" }
+- extendedWaitUntil: { visible: ".*A01.*", timeout: 15000 }
+- tapOn: "Bu aracı değiştir.*"
+- inputText: "Vize yuzde 40 final yuzde 60 olsun. 60 altini isaretle ve sinif ortalamasini ekle"
+- tapOn: "Gönder"
+# Preview sheet: wait for the model, then "Uygula" by position.
+- extendedWaitUntil: { notVisible: ".*(İptal).*", timeout: 45000 }
+- waitForAnimationToEnd
+- takeScreenshot: 04-onizleme
+- tapOn: { point: "62%,93%" }
+- extendedWaitUntil: { visible: ".*v2.*", timeout: 20000 }
+- takeScreenshot: 05-degisti

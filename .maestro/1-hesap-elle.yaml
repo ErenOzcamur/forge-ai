@@ -1,0 +1,40 @@
+appId: tr.forge.ai
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Hesap oluştur", timeout: 15000 }
+- tapOn: "Hesap oluştur"
+- tapOn: "E-posta"
+- inputText: ${EMAIL}
+- tapOn: "Parola"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Kayıt ol"
+- extendedWaitUntil: { visible: "Bugün hangi aracı kuralım.*", timeout: 20000 }
+- takeScreenshot: 01-ana
+- tapOn: "Elle kur"
+- tapOn: "Aracın adı"
+- inputText: "Kitaplar"
+- hideKeyboard
+- tapOn: { point: "39%,26%" }
+- inputText: "Kitap"
+- hideKeyboard
+- tapOn: "Taslağı gör"
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Yeni kayıt", timeout: 20000 }
+- tapOn: "Yeni kayıt"
+# The record sheet is not always in the tree Maestro reads, so it is driven by position.
+- waitForAnimationToEnd
+- tapOn: { point: "50%,86%" }
+- inputText: "Dune"
+- hideKeyboard
+- tapOn: { point: "50%,93%" }
+- extendedWaitUntil: { visible: ".*Dune.*", timeout: 15000 }
+- back
+- assertVisible: "Bugün hangi aracı kuralım.*"
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: ".*Kitaplar.*", timeout: 20000 }
+- tapOn: ".*Kitaplar.*"
+- extendedWaitUntil: { visible: ".*Dune.*", timeout: 20000 }
+- takeScreenshot: 02-yeniden-acilis

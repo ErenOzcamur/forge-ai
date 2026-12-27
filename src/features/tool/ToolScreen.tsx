@@ -1,4 +1,3 @@
-import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluateRecord, runAction, summarize, type RecordData, type Row } from '../../core/engine'
 import type { Part, PartKind } from '../../core/parts'
@@ -7,6 +6,7 @@ import type { Generate } from '../../data/ai-types'
 import type { Repo, Source, Tool, Version } from '../../data/repo'
 import { back, CommandBar, Confirm, go, Icon, message, Sheet, show } from '../../ui/kit'
 import { useGenerate } from '../../ui/useGenerate'
+import { Insights } from './insights'
 import { ChangeSheet, GoalSheet, HistorySheet, Playground, RecordSheet } from './sheets'
 import { TeachSheet } from './teach'
 import { partProps, PartSheet, PartsSheet, usePartPress } from './touch'
@@ -55,13 +55,6 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   useEffect(() => {
     void load()
   }, [load])
-  // Status bar icons must stay readable on a light (paper) tool.
-  const paper = tool?.spec.theme === 'paper'
-  useEffect(() => {
-    if (!paper) return
-    void SystemBars.setStyle({ style: SystemBarsStyle.Light })
-    return () => void SystemBars.setStyle({ style: SystemBarsStyle.Dark })
-  }, [paper])
   const loadVersions = useCallback(() => repo.listVersions(id), [repo, id])
   const close = useCallback(() => {
     setPanel(null)
@@ -224,6 +217,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
               ))}
             </div>
           )}
+          <Insights spec={spec} rows={rows} />
           <button className="btn primary" disabled={!ready} onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
           {rows.length === 0 && <p className="muted">Henüz kayıt yok.</p>}
           <div className="list">

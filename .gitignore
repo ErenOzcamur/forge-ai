@@ -8,3 +8,4 @@ android/app/build
 android/.gradle
 test-results
 android/keystore.properties
+supabase/.temp/

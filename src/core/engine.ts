@@ -70,7 +70,7 @@ export function runAction(spec: AppSpec, actionId: string, data: RecordData): Re
   }, data)
 }
 
-const MAX_SCAN = 10_001
+const MAX_SCAN = 100_001
 
 /** "What is the lowest value of this field that gives this status?" by running the real rules in order. */
 export function findMinimum(spec: AppSpec, data: RecordData, fieldId: string, statusLabel: string): number | null {

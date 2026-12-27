@@ -13,8 +13,10 @@ import { Home } from './features/home'
 import { Manual } from './features/manual'
 import { Scan } from './features/scan'
 import { Studio, type Draft } from './features/studio'
+import { Templates } from './features/templates'
 import { ToolScreen } from './features/tool/ToolScreen'
-import { CommandBar, go, Sheet, useRoute } from './ui/kit'
+import type { Template } from './data/templates'
+import { CommandBar, go, Icon, Sheet, useRoute } from './ui/kit'
 import { useGenerate } from './ui/useGenerate'
 
 export function App() {
@@ -65,7 +67,9 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
 
   const open = (spec: AppSpec, source: Source, label: string, uncertain: string[] = []) => {
     setDraft({ id: crypto.randomUUID(), spec, source, note: label, uncertain })
-    go('studio')
+    // Replace the form's history entry, so back from the saved tool lands on home.
+    if (page === 'manual' || page === 'scan' || page === 'templates') location.replace('#/studio')
+    else go('studio')
   }
   const accept = (result: GenerateResult | null, source: Source, prompt: string) => {
     if (!result) return false
@@ -74,6 +78,7 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
     else setNote(result.message)
     return true
   }
+  const openTemplate = (template: Template) => open(template.spec, 'manual', `şablon · ${template.category}`)
   const create = async (prompt: string) => {
     setNote(null)
     return accept(await ai.run({ task: 'create', prompt }), 'text', prompt)
@@ -95,12 +100,17 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
           }} />
       ) : page === 'manual' ? (
         <Manual onSpec={(spec) => open(spec, 'manual', 'elle kuruldu')} />
+      ) : page === 'templates' ? (
+        <Templates onPick={openTemplate} />
       ) : (
         <>
-          <Home repo={repo} onExample={setExample} onSignOut={onSignOut} />
-          {draft && <button className="btn" onClick={() => go('studio')}>Kaydedilmemiş taslağa dön: {draft.spec.title}</button>}
-          {problem && <p className="card" role="alert">{problem}</p>}
-          <CommandBar placeholder="Aracını anlat…" initial={example} busy={ai.busy} onSend={create} onCancel={ai.cancel} onCamera={() => go('scan')} />
+          <Home repo={repo} hasAi={generate !== null} onExample={setExample} onTemplate={openTemplate} onSignOut={onSignOut}
+            banner={draft && (
+              <button className="btn resume" onClick={() => go('studio')}>
+                <span className="grow">Kaydedilmemiş taslağa dön: {draft.spec.title}</span><Icon name="chevron" size={16} />
+              </button>
+            )} />
+          <CommandBar placeholder="Aracını anlat…" initial={example} busy={ai.busy} notice={problem} onSend={create} onCancel={ai.cancel} onCamera={() => go('scan')} />
         </>
       )}
       {question && (

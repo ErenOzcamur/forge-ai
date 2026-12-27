@@ -1,0 +1,18 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(Bugün hangi|Forge'a dön).*", timeout: 20000 }
+- runFlow:
+    when: { visible: "Forge'a dön" }
+    commands:
+      - tapOn: "Forge'a dön"
+- tapOn: "Çıkış"
+- extendedWaitUntil: { visible: "Hesap oluştur", timeout: 15000 }
+- tapOn: "E-posta"
+- inputText: ${EMAIL}
+- tapOn: "Parola"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Giriş yap"
+- extendedWaitUntil: { visible: ".*Kitaplar.*", timeout: 20000 }
+- takeScreenshot: 09-tekrar-giris

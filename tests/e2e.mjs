@@ -37,6 +37,29 @@ try {
   await page.goto(url)
   await shot('01-home-empty')
 
+  // Templates: the gallery filters by category, a pick opens the draft without AI, the saved tool runs, back lands on home
+  await page.getByRole('button', { name: /^Tümü: \d+ şablon$/ }).click()
+  await shot('11-templates')
+  await button('Spor').click()
+  assert.equal(await page.getByRole('button', { name: /^Ders notları/ }).count(), 0, 'the filter hides other categories')
+  await page.getByRole('button', { name: /^Maç skoru/ }).click()
+  await page.getByText('şablon · Spor').waitFor()
+  await shot('11b-template-draft')
+  await button('Kaydet ve kullan').click()
+  await button('Ev sahibi +1').click()
+  await page.locator('.counter').first().getByText('1', { exact: true }).waitFor()
+  await page.goBack()
+  await page.getByRole('heading', { name: /Bugün hangi/ }).waitFor()
+  await page.getByRole('button', { name: /^Maç skoru Ev sahibi/ }).click()
+  await button('Araç menüsü').click()
+  await button('Aracı sil').click()
+  await button('Aracı ve kayıtları sil').click()
+  await button('Ders notları şablonu').click()
+  await page.getByText('şablon · Okul').waitFor()
+  await button('Vazgeç').click()
+  await button('Anlatarak kur').click()
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', 'the first way leads to the command bar')
+
   // Manual creation
   await button('Elle kur').click()
   await page.getByLabel('Aracın adı').fill('Kitaplarım')
@@ -150,7 +173,7 @@ try {
   await button('Uygula').click()
   await page.getByText('v6 uygulandı').waitFor()
   assert.equal(await finalColumn.count(), 0)
-  await page.getByText('74', { exact: true }).waitFor()
+  await page.locator('.pairs').getByText('74', { exact: true }).waitFor()
   await openPart(/^Final.*gizli/)
   await button('Alanı göster').click()
   await button('Uygula').click()
@@ -219,6 +242,17 @@ try {
   await page.reload()
   await page.locator('.counter').first().getByText('2', { exact: true }).waitFor()
   await shot('07-score')
+
+  // Back after saving a hand-built tool goes home, not to the empty form
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Elle kur' }).click()
+  await page.getByLabel('Aracın adı').fill('Geri denemesi')
+  await page.getByLabel('1. alanın adı').fill('Not')
+  await button('Taslağı gör').click()
+  await button('Kaydet ve kullan').click()
+  await button('Yeni kayıt').waitFor()
+  await page.goBack()
+  await page.getByRole('heading', { name: /Bugün hangi/ }).waitFor()
 
   // Edit and delete a record, rename and delete a tool
   await page.goto(url)
