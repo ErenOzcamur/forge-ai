@@ -42,6 +42,8 @@ try {
   await page.getByLabel('Aracın adı').fill('Kitaplarım')
   await page.getByLabel('1. alanın adı').fill('Kitap')
   await button('Taslağı gör').click()
+  await page.getByText('1 parça').waitFor()
+  await shot('01b-studio')
   await button('Kaydet ve kullan').click()
   await page.getByRole('heading', { name: 'Kitaplarım' }).waitFor()
 
@@ -106,6 +108,21 @@ try {
   await button("Forge'a dön").click()
   await page.getByText('2 kayıt · v3').waitFor()
   await shot('06-home')
+
+  // Score tool: counters get their own +1 / −1 keys and keep the value
+  await page.evaluate((createdAt) => {
+    const db = JSON.parse(localStorage.getItem('forge.local.v1'))
+    const counter = (id, label) => ({ id, type: 'number', label, required: false, min: 0, hidden: false })
+    const spec = { schemaVersion: 1, title: 'Maç Skoru', mode: 'score', theme: 'midnight', fields: [counter('ev', 'Ev sahibi'), counter('konuk', 'Konuk')], params: [], computed: [], rules: [], summaries: [], actions: [] }
+    localStorage.setItem('forge.local.v1', JSON.stringify({ ...db, score: { versions: [{ revision: 1, source: 'text', createdAt, spec }], records: {}, updatedAt: createdAt } }))
+  }, new Date().toISOString())
+  await page.goto(`${url}#/tool/score`)
+  assert.equal(await button('Konuk −1').isDisabled(), true, 'cannot go below the minimum')
+  await button('Ev sahibi +1').click()
+  await button('Ev sahibi +1').click()
+  await page.reload()
+  await page.locator('.counter').first().getByText('2', { exact: true }).waitFor()
+  await shot('07-score')
 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= 360), true, 'no sideways scroll at 360px')
   assert.deepEqual(errors, [])

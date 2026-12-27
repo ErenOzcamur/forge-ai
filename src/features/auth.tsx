@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { Mark } from '../ui/kit'
 
 const ERRORS: Record<string, string> = {
   invalid_credentials: 'E-posta veya parola hatalı.',
@@ -29,9 +30,12 @@ export function Auth({ client }: { client: SupabaseClient }) {
 
   return (
     <div className="screen">
-      <p className="mono">FORGE</p>
-      <h1>Anlat ya da çiz.<br />Telefonunda çalıştır.</h1>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+      <div className="bench">
+        <header className="bar"><span className="wordmark"><Mark />Forge</span></header>
+        <h1>Anlat ya da çiz.<br />Telefonunda çalıştır.</h1>
+        <i className="ruler" aria-hidden="true" />
+      </div>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); void submit() }}>
         <label className="field">E-posta<input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field">Parola<input className="input" type="password" autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {notice && <p className="error" role="alert">{notice}</p>}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 
 export const message = (error: unknown): string => (error instanceof Error ? error.message : 'Beklenmeyen bir hata oluştu')
 
@@ -22,6 +22,71 @@ export const go = (path: string) => {
 }
 export const back = () => (history.length > 1 ? history.back() : go(''))
 
+// One authored icon set: 24px grid, 1.7 stroke, round joins.
+const ICONS = {
+  back: 'M19 12H5M11 6l-6 6 6 6',
+  close: 'M6 6l12 12M18 6L6 18',
+  more: 'M12 5.5v.01M12 12v.01M12 18.5v.01',
+  send: 'M12 19V5M6 11l6-6 6 6',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  image: 'M4 5h16v14H4zM4 15.5l4.5-4.5 4 4 2.5-2.5 5 5M15.5 9v.01',
+  build: 'M4 7h10M4 12h10M4 17h6M17 14v6M14 17h6',
+  chevron: 'M9 6l6 6-6 6',
+  sliders: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 5.5v5M9 13.5v5',
+  history: 'M4 12a8 8 0 1 0 2.6-5.9M4 4.5V8h3.5M12 8v4.5l3 1.8',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12v.01',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  insert: 'M17 7L7 17M7 9v8h8',
+  undo: 'M9 7l-4.5 4.5L9 16M5 11.5h9a4.5 4.5 0 0 1 0 9h-2',
+  swap: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+  trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5',
+  text: 'M6 6h12M12 6v12M9.5 18h5',
+  number: 'M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16',
+  formula: 'M14 5h-1.5A2.5 2.5 0 0 0 10 7.5V17a2.5 2.5 0 0 1-2.5 2.5H6M6.5 11h7M15 13.5l4.5 5.5M19.5 13.5L15 19',
+  tag: 'M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5zM8.5 8.5v.01',
+  sigma: 'M17 6.5V5H7l6 7-6 7h10v-1.5',
+  press: 'M4 9h16v6H4zM9 12h6',
+  rows: 'M4 7h16M4 12h16M4 17h10',
+  score: 'M12 4v8M8 8h8M8 18h8',
+}
+export type IconName = keyof typeof ICONS
+
+export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => (
+  <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={name === 'more' ? 2.6 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={ICONS[name]} />
+  </svg>
+)
+
+/** The Forge mark: an F and the ember block it just made. Same geometry as the app icon. */
+export const Mark = ({ size = 20 }: { size?: number }) => (
+  <svg width={size * 0.72} height={size} viewBox="164 128 184 256" aria-hidden="true">
+    <path d="M164 128h184v64H228v32h88v64h-88v96h-64z" fill="currentColor" />
+    <rect x="284" y="320" width="64" height="64" fill="var(--ember)" />
+  </svg>
+)
+
+const TICK_MS = 100
+const seconds = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** A request is out and nothing is known about its progress: say so, and show the real time waited. */
+export function Waiting({ text }: { text: string }) {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const start = performance.now()
+    const timer = setInterval(() => setElapsed(performance.now() - start), TICK_MS)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="waiting">
+      <p role="status">{text}</p>
+      <span className="mono" aria-hidden="true">{seconds.format(elapsed / 1000)} sn</span>
+      <i className="ruler heat" aria-hidden="true" />
+    </div>
+  )
+}
+
 interface SheetProps {
   title: string
   onClose: () => void
@@ -29,6 +94,7 @@ interface SheetProps {
 }
 
 export function Sheet({ title, onClose, children }: SheetProps) {
+  const sheet = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', onKey)
@@ -38,12 +104,13 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       removeEventListener('forge:back', onClose)
     }
   }, [onClose])
+  useEffect(() => sheet.current?.focus(), [])
   return (
     <div className="backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheet} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <div className="bar">
           <h2 className="grow">{title}</h2>
-          <button className="btn ghost icon" onClick={onClose} aria-label="Kapat">✕</button>
+          <button className="btn ghost icon" onClick={onClose} aria-label="Kapat"><Icon name="close" /></button>
         </div>
         {children}
       </div>
@@ -86,19 +153,24 @@ export function CommandBar({ placeholder, busy, initial = '', onSend, onCancel, 
     if (!text.trim() || busy) return
     if (await onSend(text.trim())) setText('')
   }
+  // A hardware Enter sends; Shift+Enter and the phone keyboard's return key still break the line.
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    void send()
+  }
   return (
     <div className="command">
-      {busy && <p className="status mono pulse" role="status">{busy}</p>}
-      <form onSubmit={(e) => { e.preventDefault(); void send() }}>
+      {busy && <Waiting text={busy} />}
+      <form className={busy ? 'is-busy' : undefined} onSubmit={(e) => { e.preventDefault(); void send() }}>
         {onCamera && (
-          <button type="button" className="btn ghost icon" onClick={onCamera} aria-label="Çizimden oluştur">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-          </button>
+          <button type="button" className="btn ghost icon" onClick={onCamera} aria-label="Çizimden oluştur"><Icon name="camera" size={22} /></button>
         )}
-        <textarea rows={1} maxLength={1200} value={text} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={1} maxLength={1200} value={text} placeholder={placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
+          onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
         {busy
           ? <button type="button" className="btn" onClick={onCancel}>İptal</button>
-          : <button className="btn primary icon" disabled={!text.trim()} aria-label="Gönder">↑</button>}
+          : <button className="btn primary icon" disabled={!text.trim()} aria-label="Gönder"><Icon name="send" /></button>}
       </form>
     </div>
   )

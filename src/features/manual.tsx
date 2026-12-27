@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { parseSpec, type AppSpec } from '../core/spec'
-import { back } from '../ui/kit'
+import { back, Icon } from '../ui/kit'
 
 interface Row {
   label: string
@@ -26,10 +26,10 @@ export function Manual({ onSpec }: { onSpec: (spec: AppSpec) => void }) {
   return (
     <>
       <header className="bar">
-        <button className="btn ghost icon" onClick={back} aria-label="Geri">←</button>
+        <button className="btn ghost icon" onClick={back} aria-label="Geri"><Icon name="back" /></button>
         <h2 className="grow">Elle kur</h2>
       </header>
-      <label className="field">Aracın adı<input className="input" maxLength={48} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label className="field">Aracın adı<input className="input title" maxLength={48} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       {rows.map((row, i) => (
         <div key={i} className="bar">
           <input className="input grow" maxLength={36} placeholder={`${i + 1}. alanın adı`} aria-label={`${i + 1}. alanın adı`} value={row.label} onChange={(e) => edit(i, { label: e.target.value })} />
@@ -37,12 +37,12 @@ export function Manual({ onSpec }: { onSpec: (spec: AppSpec) => void }) {
             <option value="text">Metin</option>
             <option value="number">Sayı</option>
           </select>
-          {rows.length > 1 && <button className="btn ghost icon" aria-label="Alanı kaldır" onClick={() => setRows(rows.filter((_, x) => x !== i))}>✕</button>}
+          {rows.length > 1 && <button className="btn ghost icon" aria-label="Alanı kaldır" onClick={() => setRows(rows.filter((_, x) => x !== i))}><Icon name="close" size={18} /></button>}
         </div>
       ))}
-      <button className="btn" disabled={rows.length >= 8} onClick={() => setRows([...rows, { label: '', type: 'number' }])}>Alan ekle</button>
+      <button className="btn" disabled={rows.length >= 8} onClick={() => setRows([...rows, { label: '', type: 'number' }])}><Icon name="plus" size={18} />Alan ekle</button>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary" onClick={submit}>Taslağı gör</button>
+      <div className="dock"><div><button className="btn primary" onClick={submit}>Taslağı gör</button></div></div>
     </>
   )
 }

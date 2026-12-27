@@ -1,9 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { diffSpecs } from '../../core/diff'
 import { evaluateRecord, findMinimum, parseRecord, type RecordData, type Row } from '../../core/engine'
 import { checkEdit, parseSpec, type AppSpec } from '../../core/spec'
 import type { Version } from '../../data/repo'
-import { message, Sheet, show } from '../../ui/kit'
+import { Icon, message, Sheet, show } from '../../ui/kit'
+
+const toneOf = (spec: AppSpec, label: string) => spec.rules.find((r) => r.label === label)?.tone ?? ''
+const delay = (i: number) => ({ '--i': i }) as CSSProperties
+
+/** Splits a diff sentence for display only: "what: before → after". The full text is always shown. */
+function DiffLine({ line, index }: { line: string; index: number }) {
+  const kind = line.includes(' eklendi: ') ? 'add' : line.includes(' kaldırıldı: ') ? 'remove' : 'change'
+  const cut = line.indexOf(': ')
+  const [head, body] = cut < 0 ? [line, ''] : [line.slice(0, cut), line.slice(cut + 2)]
+  const arrow = kind === 'change' ? body.lastIndexOf(' → ') : -1
+  return (
+    <div className={`diffline ${kind}`} style={delay(index)}>
+      <Icon name={kind === 'add' ? 'plus' : kind === 'remove' ? 'close' : 'swap'} size={16} />
+      <span>{head}</span>
+      {body && <span className="mono">{arrow < 0 ? body : <>{body.slice(0, arrow)} → <ins>{body.slice(arrow + 3)}</ins></>}</span>}
+    </div>
+  )
+}
 
 const rowName = (spec: AppSpec, data: RecordData) => {
   const first = spec.fields.find((f) => !f.hidden && data[f.id] !== undefined)
@@ -39,26 +57,32 @@ export function ChangeSheet({ before, after, rows, saving, error, onApply, onClo
   const passed = checks.filter((c) => c.ok).length
   return (
     <Sheet title="Değişiklik önizlemesi" onClose={onClose}>
-      <p className="mono">{diff.kept} kayıt korunacak · {diff.changedRows.length} sonuç değişecek</p>
+      <p className="impact"><span><b>{diff.kept}</b> kayıt korunacak</span><i>{' · '}</i><span><b>{diff.changedRows.length}</b> sonuç değişecek</span></p>
       {diff.lines.length === 0 && <p className="muted">Bu istek araçta bir fark yaratmadı.</p>}
-      {diff.lines.map((line) => <div key={line} className="diffline">{line}</div>)}
+      <div className="diff">{diff.lines.map((line, i) => <DiffLine key={line} line={line} index={i} />)}</div>
       {diff.changedRows.length > 0 && (
         <div className="list">
-          {diff.changedRows.map((change) => (
+          {diff.changedRows.map((change, i) => (
             <div key={change.id} className="row changed">
-              <span className="grow">{rowName(after, rows.find((r) => r.id === change.id)!.data)}</span>
-              <span className="mono">{change.before} → {change.after}</span>
+              <span className="grow title">{rowName(after, rows.find((r) => r.id === change.id)!.data)}</span>
+              <span className="swap" style={delay(i)}>
+                <del className={`tag ${toneOf(before, change.before)}`}>{change.before}</del>
+                <Icon name="chevron" size={14} />
+                <ins className={`tag ${toneOf(after, change.after)}`}>{change.after}</ins>
+              </span>
             </div>
           ))}
         </div>
       )}
-      <details>
-        <summary className="mono">Kontroller {passed}/{checks.length}</summary>
-        {checks.map((c) => <p key={c.name} className={c.ok ? 'muted' : 'error'}>{c.ok ? '✓' : '✗'} {c.name}</p>)}
-      </details>
+      <div className="checks">
+        <p className="mono muted">Kontroller {passed}/{checks.length}</p>
+        {checks.map((c) => <p key={c.name} className={c.ok ? undefined : 'error'}><Icon name={c.ok ? 'check' : 'close'} size={16} />{c.name}</p>)}
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary" disabled={saving || passed < checks.length || diff.lines.length === 0} onClick={onApply}>{saving ? 'Uygulanıyor' : 'Uygula'}</button>
-      <button className="btn" onClick={onClose}>Vazgeç</button>
+      <div className="actions">
+        <button className="btn" onClick={onClose}>Vazgeç</button>
+        <button className="btn primary" disabled={saving || passed < checks.length || diff.lines.length === 0} onClick={onApply}>{saving ? 'Uygulanıyor' : 'Uygula'}</button>
+      </div>
     </Sheet>
   )
 }
@@ -75,20 +99,21 @@ export function Playground({ spec, rows, onReview, onClose }: { spec: AppSpec; r
   return (
     <Sheet title="Dene" onClose={onClose}>
       {params.map((p) => (
-        <div key={p.id}>
-          <label className="field">{p.label}
-            <input type="range" min={p.min} max={p.max} step={1} value={p.value} onChange={(e) => set(p.id, Number(e.target.value))} />
+        <div key={p.id} className="setting">
+          <span>{p.label}</span>
+          <input className="input figure" type="number" inputMode="decimal" aria-label={`${p.label} değeri`} value={p.value} onChange={(e) => set(p.id, e.target.valueAsNumber)} />
+          <label className="field mono"><span className="measure"><span>{p.min}</span><span>{p.max}</span></span>
+            <input type="range" min={p.min} max={p.max} step={1} value={p.value} aria-label={p.label} onChange={(e) => set(p.id, Number(e.target.value))} />
           </label>
-          <input className="input mono" type="number" inputMode="decimal" aria-label={`${p.label} değeri`} value={p.value} onChange={(e) => set(p.id, e.target.valueAsNumber)} />
         </div>
       ))}
-      <p className="mono">{changed.size} sonuç değişiyor · henüz kaydedilmedi</p>
+      <p className="mono muted">{changed.size} sonuç değişiyor · henüz kaydedilmedi</p>
       <div className="list">
         {rows.map((row) => {
           const { status } = evaluateRecord(next, row.data)
           return (
             <div key={`${row.id}-${status?.label}`} className={`row ${changed.has(row.id) ? 'changed' : ''}`}>
-              <span className="grow">{rowName(spec, row.data)}</span>
+              <span className="grow title">{rowName(spec, row.data)}</span>
               {status && <span className={`tag ${status.tone}`}>{status.label}</span>}
             </div>
           )
@@ -105,7 +130,7 @@ export function GoalSheet({ spec, row, onClose }: { spec: AppSpec; row: Row; onC
   const [fieldId, setFieldId] = useState(fields.at(-1)!.id)
   const [status, setStatus] = useState(Math.max(0, spec.rules.findIndex((r) => r.tone === 'good')))
   const rule = spec.rules[status]!
-  const value = findMinimum(spec, row.data, fieldId, rule.when)
+  const value = findMinimum(spec, row.data, fieldId, rule.label)
   const at = (v: number) => evaluateRecord(spec, { ...row.data, [fieldId]: v })
   const field = fields.find((f) => f.id === fieldId)!
 
@@ -124,15 +149,15 @@ export function GoalSheet({ spec, row, onClose }: { spec: AppSpec; row: Row; onC
       {value === null
         ? <p className="card">Bu koşullarda “{rule.label}” sonucuna ulaşılamıyor.</p>
         : (
-          <div className="card">
+          <div className="result">
             <p>{rowName(spec, row.data)} için en düşük <b>{field.label}</b></p>
             <p className="figure">{show(value)}</p>
             {[value - 1, value].filter((v) => v >= (field.min ?? 0)).map((v) => (
-              <p key={v} className="mono">{field.label} {v} → {spec.computed.map((c) => `${c.label} ${show(at(v).values[c.id])}`).join(', ')} {at(v).status?.label}</p>
+              <p key={v} className="mono muted">{field.label} {v} → {spec.computed.map((c) => `${c.label} ${show(at(v).values[c.id])}`).join(', ')} {at(v).status?.label}</p>
             ))}
           </div>
         )}
-      <p className="muted">Tam sayılarla hesaplanır. Kayda hiçbir şey yazılmaz.</p>
+      <p className="hint">Tam sayılarla hesaplanır. Kayda hiçbir şey yazılmaz.</p>
     </Sheet>
   )
 }
@@ -151,8 +176,8 @@ export function HistorySheet({ load, current, onTry, onClose }: { load: () => Pr
       <div className="list">
         {versions?.map((v) => (
           <div key={v.revision} className="row">
-            <span className="grow">v{v.revision} · {SOURCE[v.source]}<br /><span className="mono muted">{new Date(v.createdAt).toLocaleString('tr-TR')}</span></span>
-            {v.revision === current ? <span className="tag good">etkin</span> : <button className="btn" onClick={() => onTry(v)}>Bu sürüme dön</button>}
+            <span className="grow"><span className="title">v{v.revision} · {SOURCE[v.source]}</span><span className="mono muted">{new Date(v.createdAt).toLocaleString('tr-TR')}</span></span>
+            {v.revision === current ? <span className="tag good">etkin</span> : <button className="btn quiet" onClick={() => onTry(v)}>Bu sürüme dön</button>}
           </div>
         ))}
       </div>
@@ -193,7 +218,7 @@ export function RecordSheet({ spec, row, saving, error, onSave, onDelete, onClos
       </form>
       {onDelete && (asking
         ? <button className="btn danger" disabled={saving} onClick={onDelete}>Evet, bu kaydı sil</button>
-        : <button className="btn ghost danger" onClick={() => setAsking(true)}>Kaydı sil</button>)}
+        : <button className="btn ghost danger" onClick={() => setAsking(true)}><Icon name="trash" size={18} />Kaydı sil</button>)}
     </Sheet>
   )
 }

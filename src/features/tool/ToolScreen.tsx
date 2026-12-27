@@ -3,9 +3,11 @@ import { evaluateRecord, runAction, summarize, type RecordData, type Row } from 
 import { checkEdit, type AppSpec } from '../../core/spec'
 import type { Generate } from '../../data/ai-types'
 import type { Repo, Source, Tool, Version } from '../../data/repo'
-import { back, CommandBar, Confirm, go, message, Sheet, show } from '../../ui/kit'
+import { back, CommandBar, Confirm, go, Icon, message, Sheet, show } from '../../ui/kit'
 import { useGenerate } from '../../ui/useGenerate'
 import { ChangeSheet, GoalSheet, HistorySheet, Playground, RecordSheet } from './sheets'
+
+type Action = AppSpec['actions'][number]
 
 type Panel =
   | { kind: 'record'; row: Row | null }
@@ -70,7 +72,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   if (loading || !tool) {
     return (
       <div className="screen">
-        <header className="bar"><button className="btn ghost icon" onClick={back} aria-label="Geri">←</button></header>
+        <header className="bar"><button className="btn ghost icon" onClick={back} aria-label="Geri"><Icon name="back" /></button></header>
         {loading ? <p className="mono muted pulse">açılıyor</p> : <p className="error" role="alert">{error ?? 'Bu araç bulunamadı.'}</p>}
         {!loading && error && <button className="btn" onClick={() => void load()}>Tekrar dene</button>}
       </div>
@@ -119,6 +121,19 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
       }
   const score = { ...Object.fromEntries(counters.map((f) => [f.id, f.min ?? 0])), ...rows[0]?.data }
 
+  // A button that only adds to one counter sits under that counter; the rest are listed below.
+  const stepOf = (a: Action) => (a.steps.length === 1 && a.steps[0]!.op === 'add' ? a.steps[0]! : null)
+  const key = (a: Action) => {
+    const step = stepOf(a)
+    const after = runAction(actionSpec, a.id, score)
+    return (
+      <button key={a.id} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={counters.every((f) => after[f.id] === score[f.id])}
+        onClick={() => (a.confirm ? setPanel({ kind: 'reset', actionId: a.id }) : press(a.id))}>
+        {step && actionSpec !== spec ? <span className="mono">{step.by > 0 ? '+' : '−'}{show(Math.abs(step.by))}</span> : a.label}
+      </button>
+    )
+  }
+
   const ask = async (prompt: string) => {
     setNote(null)
     const result = await ai.run({ task: 'edit', prompt, spec })
@@ -136,72 +151,69 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   return (
     <div className={`screen theme-${spec.theme}`}>
       <header className="bar">
-        <button className="btn ghost icon" onClick={() => go('')} aria-label="Forge'a dön">←</button>
-        <span className="grow mono muted">v{revision}</span>
-        {spec.params.length > 0 && <button className="btn" onClick={() => setPanel({ kind: 'play' })}>Dene</button>}
-        <button className="btn ghost" onClick={() => setPanel({ kind: 'history' })}>Sürümler</button>
-        <button className="btn ghost icon" aria-label="Araç menüsü" onClick={() => { setTitle(spec.title); setPanel({ kind: 'menu' }) }}>⋮</button>
+        <button className="btn ghost icon" onClick={() => go('')} aria-label="Forge'a dön"><Icon name="back" /></button>
+        <span className="grow" />
+        {spec.params.length > 0 && <button className="btn quiet" onClick={() => setPanel({ kind: 'play' })}><Icon name="sliders" size={16} />Dene</button>}
+        <button className="btn quiet" onClick={() => setPanel({ kind: 'history' })}><Icon name="history" size={16} />Sürümler <span className="mono muted">v{revision}</span></button>
+        <button className="btn ghost icon" aria-label="Araç menüsü" onClick={() => { setTitle(spec.title); setPanel({ kind: 'menu' }) }}><Icon name="more" /></button>
       </header>
-      <h1>{spec.title}</h1>
+      <div>
+        <h1>{spec.title}</h1>
+        <p className="mono muted">{spec.mode === 'score' ? `${counters.length} sayaç` : `${visible.length} alan · ${rows.length} kayıt`}</p>
+      </div>
 
       {(error && !panel) && <p className="error" role="alert">{error} <button className="btn" onClick={() => void load()}>Yenile</button></p>}
       {(ai.error ?? note) && <p className="card" role="alert">{ai.error ?? note}</p>}
       {undo && (
-        <div className="bar">
+        <div className="bar applied">
+          <Icon name="check" size={18} />
           <span className="grow mono">v{revision} uygulandı</span>
-          <button className="btn" disabled={saving} onClick={() => void commit(undo, 'restore')}>Geri al</button>
+          <button className="btn quiet" disabled={saving} onClick={() => void commit(undo, 'restore')}><Icon name="undo" size={16} />Geri al</button>
         </div>
       )}
 
       {spec.mode === 'score' ? (
         <>
-          <div className="grid score">
+          <div className="counters">
             {counters.map((f) => (
-              <div key={f.id} className="card">
+              <div key={f.id} className="counter">
                 <p className="muted">{f.label}</p>
-                <p className="figure" aria-live="polite">{show(score[f.id])}</p>
+                <p className="figure" aria-live="polite"><span key={show(score[f.id])}>{show(score[f.id])}</span></p>
+                <div className="keys">{actionSpec.actions.filter((a) => stepOf(a)?.field === f.id).map(key)}</div>
               </div>
             ))}
           </div>
-          <div className="grid">
-            {actionSpec.actions.map((a) => {
-              const after = runAction(actionSpec, a.id, score)
-              return (
-                <button key={a.id} className="btn" disabled={counters.every((f) => after[f.id] === score[f.id])}
-                  onClick={() => (a.confirm ? setPanel({ kind: 'reset', actionId: a.id }) : press(a.id))}>{a.label}</button>
-              )
-            })}
-          </div>
+          <div className="grid">{actionSpec.actions.filter((a) => !stepOf(a)).map(key)}</div>
         </>
       ) : (
         <>
           {spec.summaries.length > 0 && (
-            <div className="grid">
+            <div className="gauge">
               {summarize(spec, rows.map((r) => r.data)).map((s) => (
-                <div key={s.id} className="card">
+                <div key={s.id}>
                   <p className="muted">{s.label}</p>
-                  <p className="figure">{s.value === null ? 'Henüz veri yok' : show(s.value)}</p>
+                  <p className={s.value === null ? 'muted' : 'figure'}>{s.value === null ? 'Henüz veri yok' : show(s.value)}</p>
                   <p className="mono muted">{s.count}/{rows.length} kayıt</p>
                 </div>
               ))}
             </div>
           )}
-          <button className="btn primary" onClick={() => setPanel({ kind: 'record', row: null })}>Yeni kayıt</button>
+          <button className="btn primary" onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
           {rows.length === 0 && <p className="muted">Henüz kayıt yok.</p>}
           <div className="list">
             {rows.map((row) => {
               const { values, status } = evaluateRecord(spec, row.data)
               const [first, ...rest] = [...visible, ...spec.computed]
               return (
-                <div key={row.id} className="bar">
+                <div key={row.id} className="record">
                   <button className="row grow" onClick={() => setPanel({ kind: 'record', row })}>
                     <span className="grow">
-                      {first && show(values[first.id])}<br />
-                      <span className="mono muted">{rest.map((f) => `${f.label} ${show(values[f.id])}`).join(' · ')}</span>
+                      <span className="title">{first && show(values[first.id])}</span>
+                      <span className="mono pairs">{rest.map((f) => <span key={f.id}>{f.label} <b>{show(values[f.id])}</b></span>)}</span>
                     </span>
                     {status && <span className={`tag ${status.tone}`}>{status.label}</span>}
                   </button>
-                  {canGoal && <button className="btn ghost icon" aria-label="Hedef bul" title="Hedef bul" onClick={() => setPanel({ kind: 'goal', row })}>◎</button>}
+                  {canGoal && <button className="btn ghost icon" aria-label="Hedef bul" title="Hedef bul" onClick={() => setPanel({ kind: 'goal', row })}><Icon name="target" /></button>}
                 </div>
               )
             })}
@@ -250,7 +262,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
             {spec.theme === 'paper' ? 'Gece temasına geç' : 'Kâğıt temasına geç'}
           </button>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn ghost danger" onClick={() => setPanel({ kind: 'delete' })}>Aracı sil</button>
+          <button className="btn ghost danger" onClick={() => setPanel({ kind: 'delete' })}><Icon name="trash" size={18} />Aracı sil</button>
         </Sheet>
       )}
       {panel?.kind === 'delete' && (

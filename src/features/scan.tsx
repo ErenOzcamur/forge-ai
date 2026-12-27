@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { back, message } from '../ui/kit'
+import { back, Icon, message, Waiting } from '../ui/kit'
 
 const MAX_EDGE = 1024
 const MAX_BYTES = 1_500_000
@@ -48,23 +48,31 @@ export function Scan({ busy, error, onSend, onCancel }: Props) {
   return (
     <>
       <header className="bar">
-        <button className="btn ghost icon" onClick={() => { onCancel(); back() }} aria-label="Geri">←</button>
+        <button className="btn ghost icon" onClick={() => { onCancel(); back() }} aria-label="Geri"><Icon name="back" /></button>
         <h2 className="grow">Çizimden kur</h2>
       </header>
-      <p className="muted">Kâğıda alanları, kutuları ve düğmeleri çiz. Fotoğraf yapay zekâ sağlayıcısına (Google Gemini) gönderilir; kişisel bilgi yazma.</p>
-      {image && <img className="preview" src={image} alt="Seçilen çizim" />}
-      <div className="grid">
-        <label className="btn">Fotoğraf çek<input type="file" accept="image/*" capture="environment" hidden onChange={pick} /></label>
-        <label className="btn">Galeriden seç<input type="file" accept="image/*" hidden onChange={pick} /></label>
+      <div className={`frame ${busy ? 'scanning' : ''}`}>
+        {image
+          ? <img src={image} alt="Seçilen çizim" />
+          : <><Icon name="image" size={28} /><p>Kâğıda alanları, kutuları ve düğmeleri çiz, sonra fotoğrafını ekle.</p></>}
       </div>
+      <div className="grid">
+        <label className="btn"><Icon name="camera" size={18} />Fotoğraf çek<input type="file" accept="image/*" capture="environment" hidden onChange={pick} /></label>
+        <label className="btn"><Icon name="image" size={18} />Galeriden seç<input type="file" accept="image/*" hidden onChange={pick} /></label>
+      </div>
+      <p className="hint">Fotoğraf yapay zekâ sağlayıcısına (Google Gemini) gönderilir; kişisel bilgi yazma.</p>
       <label className="field">Not (isteğe bağlı)
         <input className="input" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {(problem ?? error) && <p className="error" role="alert">{problem ?? error}</p>}
-      {busy && <p className="mono pulse" role="status">{busy}</p>}
-      {busy
-        ? <button className="btn" onClick={onCancel}>İptal</button>
-        : <button className="btn primary" disabled={!image} onClick={() => onSend(image!.split(',')[1]!, note.trim())}>Çizimi yorumla</button>}
+      <div className="dock">
+        {busy && <Waiting text={busy} />}
+        <div>
+          {busy
+            ? <button className="btn" onClick={onCancel}>İptal</button>
+            : <button className="btn primary" disabled={!image} onClick={() => onSend(image!.split(',')[1]!, note.trim())}>Çizimi yorumla</button>}
+        </div>
+      </div>
     </>
   )
 }
