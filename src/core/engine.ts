@@ -1,0 +1,81 @@
+// Pure runtime: same spec + same records = same result, with no network and no model.
+import { compile, type Value } from './formula'
+import type { AppSpec, Field } from './spec'
+
+export type RecordData = Readonly<Record<string, string | number>>
+
+export function evaluateRecord(spec: AppSpec, data: RecordData) {
+  const values: Record<string, unknown> = { ...data }
+  for (const p of spec.params) values[p.id] = p.value
+  for (const c of spec.computed) values[c.id] = compile(c.formula).run(values)
+  const status = spec.rules.find((rule) => compile(rule.when).run(values) === true) ?? null
+  return { values: values as Record<string, Value | string>, status }
+}
+
+const AGGREGATES = {
+  avg: (n: number[]) => (n.length ? n.reduce((a, b) => a + b, 0) / n.length : null),
+  sum: (n: number[]) => n.reduce((a, b) => a + b, 0),
+  count: (n: number[]) => n.length,
+  min: (n: number[]) => (n.length ? Math.min(...n) : null),
+  max: (n: number[]) => (n.length ? Math.max(...n) : null),
+}
+
+export function summarize(spec: AppSpec, rows: readonly RecordData[]) {
+  const evaluated = rows.map((row) => evaluateRecord(spec, row).values)
+  return spec.summaries.map((s) => {
+    const numbers = evaluated.map((v) => v[s.of]).filter((v): v is number => typeof v === 'number')
+    return { ...s, value: AGGREGATES[s.agg](numbers), count: numbers.length }
+  })
+}
+
+const MAX_TEXT = 100
+
+function parseField(f: Field, raw: string): { value?: string | number; error?: string } {
+  const text = raw.trim()
+  if (!text) return f.required ? { error: `${f.label} boş bırakılamaz` } : {}
+  if (f.type === 'text') {
+    return text.length > MAX_TEXT ? { error: `${f.label} en fazla ${MAX_TEXT} karakter` } : { value: text }
+  }
+  if (!/^-?\d+([.,]\d+)?$/.test(text)) return { error: `${f.label} bir sayı olmalı` }
+  const value = Number(text.replace(',', '.'))
+  if (f.min !== undefined && value < f.min) return { error: `${f.label} en az ${f.min}` }
+  if (f.max !== undefined && value > f.max) return { error: `${f.label} en fazla ${f.max}` }
+  return { value }
+}
+
+export function parseRecord(
+  spec: AppSpec,
+  input: Readonly<Record<string, string>>,
+): { ok: true; data: RecordData } | { ok: false; errors: Record<string, string> } {
+  const results = spec.fields.map((f) => ({ id: f.id, ...parseField(f, input[f.id] ?? '') }))
+  const errors = Object.fromEntries(results.flatMap((r) => (r.error ? [[r.id, r.error]] : [])))
+  if (Object.keys(errors).length) return { ok: false, errors }
+  const data = Object.fromEntries(results.flatMap((r) => (r.value === undefined ? [] : [[r.id, r.value]])))
+  return { ok: true, data }
+}
+
+export function runAction(spec: AppSpec, actionId: string, data: RecordData): RecordData {
+  const action = spec.actions.find((a) => a.id === actionId)
+  if (!action) throw new Error(`Bilinmeyen eylem: ${actionId}`)
+  return action.steps.reduce<RecordData>((current, step) => {
+    const f = spec.fields.find((x) => x.id === step.field)!
+    const raw = step.op === 'set' ? step.value : Number(current[step.field] ?? 0) + step.by
+    const clamped = Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, raw))
+    return { ...current, [step.field]: clamped }
+  }, data)
+}
+
+const MAX_SCAN = 10_001
+
+/** "What is the lowest value of this field that meets the condition?" by running the real formulas. */
+export function findMinimum(spec: AppSpec, data: RecordData, fieldId: string, condition: string): number | null {
+  const f = spec.fields.find((x) => x.id === fieldId && x.type === 'number')
+  if (!f) throw new Error(`Sayısal alan yok: ${fieldId}`)
+  const from = Math.ceil(f.min ?? 0)
+  const to = Math.min(Math.floor(f.max ?? from + MAX_SCAN - 1), from + MAX_SCAN - 1)
+  const goal = compile(condition)
+  for (let value = from; value <= to; value++) {
+    if (goal.run(evaluateRecord(spec, { ...data, [fieldId]: value }).values) === true) return value
+  }
+  return null
+}
