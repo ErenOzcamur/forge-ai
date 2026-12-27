@@ -108,7 +108,7 @@ export function compile(source: string): Formula {
     if (!refs.includes(token)) refs.push(token)
     return (scope) => {
       const value = Object.hasOwn(scope, token) ? scope[token] : null
-      return typeof value === 'number' && Number.isFinite(value) ? value : null
+      return typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value)) ? value : null
     }
   }
 

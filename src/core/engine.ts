@@ -42,6 +42,7 @@ function parseField(f: Field, raw: string): { value?: string | number; error?: s
   }
   if (!/^-?\d+([.,]\d+)?$/.test(text)) return { error: `${f.label} bir sayı olmalı` }
   const value = Number(text.replace(',', '.'))
+  if (!Number.isFinite(value)) return { error: `${f.label} çok büyük` }
   if (f.min !== undefined && value < f.min) return { error: `${f.label} en az ${f.min}` }
   if (f.max !== undefined && value > f.max) return { error: `${f.label} en fazla ${f.max}` }
   return { value }
@@ -51,7 +52,7 @@ export function parseRecord(
   spec: AppSpec,
   input: Readonly<Record<string, string>>,
 ): { ok: true; data: RecordData } | { ok: false; errors: Record<string, string> } {
-  const results = spec.fields.map((f) => ({ id: f.id, ...parseField(f, input[f.id] ?? '') }))
+  const results = spec.fields.filter((f) => !f.hidden).map((f) => ({ id: f.id, ...parseField(f, input[f.id] ?? '') }))
   const errors = Object.fromEntries(results.flatMap((r) => (r.error ? [[r.id, r.error]] : [])))
   if (Object.keys(errors).length) return { ok: false, errors }
   const data = Object.fromEntries(results.flatMap((r) => (r.value === undefined ? [] : [[r.id, r.value]])))
@@ -65,21 +66,22 @@ export function runAction(spec: AppSpec, actionId: string, data: RecordData): Re
     const f = spec.fields.find((x) => x.id === step.field)!
     const raw = step.op === 'set' ? step.value : Number(current[step.field] ?? 0) + step.by
     const clamped = Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, raw))
-    return { ...current, [step.field]: clamped }
+    return Number.isFinite(clamped) ? { ...current, [step.field]: clamped } : current
   }, data)
 }
 
 const MAX_SCAN = 10_001
 
-/** "What is the lowest value of this field that meets the condition?" by running the real formulas. */
-export function findMinimum(spec: AppSpec, data: RecordData, fieldId: string, condition: string): number | null {
+/** "What is the lowest value of this field that gives this status?" by running the real rules in order. */
+export function findMinimum(spec: AppSpec, data: RecordData, fieldId: string, statusLabel: string): number | null {
   const f = spec.fields.find((x) => x.id === fieldId && x.type === 'number')
   if (!f) throw new Error(`Sayısal alan yok: ${fieldId}`)
   const from = Math.ceil(f.min ?? 0)
-  const to = Math.min(Math.floor(f.max ?? from + MAX_SCAN - 1), from + MAX_SCAN - 1)
-  const goal = compile(condition)
-  for (let value = from; value <= to; value++) {
-    if (goal.run(evaluateRecord(spec, { ...data, [fieldId]: value }).values) === true) return value
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(from + MAX_SCAN)) return null
+  const max = Math.floor(f.max ?? Infinity)
+  for (let i = 0; i < MAX_SCAN && from + i <= max; i++) {
+    const value = from + i
+    if (evaluateRecord(spec, { ...data, [fieldId]: value }).status?.label === statusLabel) return value
   }
   return null
 }

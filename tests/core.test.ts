@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { compile, FormulaError } from '../src/core/formula'
-import { parseSpec, checkEdit } from '../src/core/spec'
+import { parseSpec, checkEdit, restoreSpec } from '../src/core/spec'
 import { evaluateRecord, summarize, parseRecord, runAction, findMinimum } from '../src/core/engine'
 import { diffSpecs } from '../src/core/diff'
 
@@ -143,8 +143,51 @@ describe('params and goal seek', () => {
     expect(diff.lines).toEqual(['Ayar Geçme sınırı: 60 → 65'])
   })
   test('finds the lowest final that passes, or null when unreachable', () => {
-    expect(findMinimum(spec, { mid: 45 }, 'final', 'grade >= esik')).toBe(70)
-    expect(findMinimum(raised, { mid: 45 }, 'final', 'grade >= esik')).toBe(79)
-    expect(findMinimum(spec, { mid: 0 }, 'final', 'grade >= 70')).toBeNull()
+    expect(findMinimum(spec, { mid: 45 }, 'final', 'Geçti')).toBe(70)
+    expect(findMinimum(raised, { mid: 45 }, 'final', 'Geçti')).toBe(79)
+    expect(findMinimum(raised, { mid: 0 }, 'final', 'Geçti')).toBeNull()
+  })
+})
+
+describe('review regressions', () => {
+  const must = (input: unknown) => {
+    const parsed = parseSpec(input)
+    if (!parsed.ok) throw new Error(parsed.errors.join())
+    return parsed.spec
+  }
+  const one = (extra: object, field: object = {}) =>
+    must({ ...grades, computed: [], rules: [], summaries: [], fields: [{ id: 'x', type: 'number', label: 'X', ...field }], ...extra })
+
+  test('goal search ends on unsafe bounds', () => {
+    const spec = one({ rules: [{ when: 'x < 0', label: 'G', tone: 'good' }] }, { min: 1e16 })
+    expect(findMinimum(spec, {}, 'x', 'G')).toBeNull()
+  })
+  test('goal search respects rule order', () => {
+    const spec = one({ rules: [{ when: 'x < 70', label: 'Kötü', tone: 'bad' }, { when: 'x >= 60', label: 'İyi', tone: 'good' }] })
+    expect(findMinimum(spec, {}, 'x', 'İyi')).toBe(70)
+  })
+  test('a hidden required field does not block new rows', () => {
+    const spec = one({}, { required: true, hidden: true })
+    expect(parseRecord(spec, {})).toEqual({ ok: true, data: {} })
+  })
+  test('restoring an older spec keeps newer fields, hidden', () => {
+    const old = must(grades)
+    const current = must({ ...grades, fields: [...grades.fields, { id: 'note', type: 'text', label: 'Not', required: true }] })
+    const restored = restoreSpec(current, old)
+    expect(checkEdit(current, restored)).toEqual([])
+    expect(restored.fields.at(-1)).toMatchObject({ id: 'note', hidden: true, required: false })
+  })
+  test('a rule can read a yes/no computed field', () => {
+    const spec = one({ computed: [{ id: 'ok', label: 'Ok', formula: 'x >= 60' }], rules: [{ when: 'ok', label: 'Geçti', tone: 'good' }] })
+    expect(evaluateRecord(spec, { x: 70 }).status?.label).toBe('Geçti')
+  })
+  test('rule order and tone changes show up in the diff', () => {
+    const a = one({ rules: [{ when: 'x >= 90', label: 'A', tone: 'good' }, { when: 'x >= 60', label: 'B', tone: 'warn' }] })
+    const b = { ...a, rules: [...a.rules].reverse() }
+    expect(diffSpecs(a, b, []).lines.length).toBeGreaterThan(0)
+    expect(diffSpecs(a, { ...a, rules: a.rules.map((r) => ({ ...r, tone: 'bad' as const })) }, []).lines.length).toBeGreaterThan(0)
+  })
+  test('refuses numbers that would be stored as null', () => {
+    expect(parseRecord(one({}), { x: '9'.repeat(310) }).ok).toBe(false)
   })
 })

@@ -102,3 +102,9 @@ export function checkEdit(before: AppSpec, after: AppSpec): string[] {
   })
   return before.mode === after.mode ? errors : [...errors, 'Aracın türü değiştirilemez']
 }
+
+/** An older definition that is safe to re-apply: fields added since then stay, hidden. */
+export function restoreSpec(current: AppSpec, older: AppSpec): AppSpec {
+  const added = current.fields.filter((f) => !older.fields.some((o) => o.id === f.id))
+  return { ...older, fields: [...older.fields, ...added.map((f) => ({ ...f, hidden: true, required: false }))] }
+}
