@@ -35,6 +35,8 @@ const seeded = {
 
 try {
   await page.goto(url)
+  // An empty bench gets the full introduction; once a tool exists the heading is short
+  await page.getByRole('heading', { name: 'Bugün hangi aracı kuralım?' }).waitFor()
   await shot('01-home-empty')
 
   // Templates: the gallery filters by category, a pick opens the draft without AI, the saved tool runs, back lands on home
@@ -44,12 +46,25 @@ try {
   assert.equal(await page.getByRole('button', { name: /^Ders notları/ }).count(), 0, 'the filter hides other categories')
   await page.getByRole('button', { name: /^Maç skoru/ }).click()
   await page.getByText('şablon · Spor').waitFor()
+  // The draft shows the scoreboard it will become: its counters at their starting value
+  assert.deepEqual(await page.locator('.specimen .counter .figure').allTextContents(), ['0', '0'])
   await shot('11b-template-draft')
   await button('Kaydet ve kullan').click()
   await button('Ev sahibi +1').click()
   await page.locator('.counter').first().getByText('1', { exact: true }).waitFor()
+  // A button that asks first says what it is and what it will change
+  await button('Yeni maç').click()
+  await page.getByRole('dialog', { name: '“Yeni maç” uygulansın mı?' }).getByText('Ev sahibi 1 → 0. Geri alınamaz.').waitFor()
+  await shot('07b-reset-confirm')
+  await button('Vazgeç').click()
   await page.goBack()
-  await page.getByRole('heading', { name: /Bugün hangi/ }).waitFor()
+  await page.getByRole('heading', { name: 'Ne kuralım?' }).waitFor()
+  await page.getByText('2 sayaç · v1').waitFor()
+  assert.equal(await page.getByText('Anlat, çiz ya da elle kur').count(), 0, 'no introduction once a tool exists')
+  await shot('06b-home-one-tool')
+  await button('Şablonlar').click()
+  await page.getByRole('heading', { name: 'Şablonlar' }).waitFor()
+  await page.goBack()
   await page.getByRole('button', { name: /^Maç skoru Ev sahibi/ }).click()
   await button('Araç menüsü').click()
   await button('Aracı sil').click()
@@ -76,6 +91,12 @@ try {
     localStorage.setItem('forge.local.v1', JSON.stringify({ ...db, grades: tool }))
   }, seeded)
   await page.goto(`${url}#/tool/grades`)
+  // No records: the summary is a dash, not "0/0", and the list shows the shape of a record
+  await page.getByText('Henüz kayıt yok.').waitFor()
+  assert.equal(await page.locator('.gauge .figure').textContent(), '—')
+  assert.equal(await page.getByText('0/0 kayıt').count(), 0)
+  assert.equal(await page.locator('.blank .row').textContent(), 'Öğrenci koduVize —Final —Başarı notu —')
+  await shot('02a-grades-empty')
   for (const [kod, vize, final] of [['A01', '60', '60'], ['B02', '80', '70']]) {
     await button('Yeni kayıt').click()
     await page.getByLabel('Öğrenci kodu').fill(kod)
@@ -85,6 +106,8 @@ try {
     await page.getByRole('dialog').waitFor({ state: 'detached' })
   }
   await page.getByText('67', { exact: true }).waitFor()
+  assert.equal(await page.getByText('2/2 kayıt').count(), 0, 'a count is shown only when records are left out')
+  assert.equal(await page.locator('.blank').count(), 0)
   await page.reload()
   await page.getByText('67', { exact: true }).waitFor()
   await shot('02-grades')
@@ -252,7 +275,7 @@ try {
   await button('Kaydet ve kullan').click()
   await button('Yeni kayıt').waitFor()
   await page.goBack()
-  await page.getByRole('heading', { name: /Bugün hangi/ }).waitFor()
+  await page.getByRole('heading', { name: 'Ne kuralım?' }).waitFor()
 
   // Edit and delete a record, rename and delete a tool
   await page.goto(url)

@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { canDictate, dictate } from './speech'
 
 export const message = (error: unknown): string => (error instanceof Error ? error.message : 'Beklenmeyen bir hata oluştu')
 
 const numbers = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
+export const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
 export const show = (value: unknown): string =>
   typeof value === 'number' ? numbers.format(value) : typeof value === 'boolean' ? (value ? 'Evet' : 'Hayır') : typeof value === 'string' ? value : '—'
+
+// True while a screen the app itself opened is on its way. Going back leaves it alone, so back keeps the place.
+let isArriving = false
 
 /** Hash routing, so the Android back button and browser back both work. */
 export function useRoute() {
@@ -15,12 +20,28 @@ export function useRoute() {
     addEventListener('hashchange', sync)
     return () => removeEventListener('hashchange', sync)
   }, [])
+  // A screen the app opens starts at its top. Before paint, so it is never seen at the last screen's scroll position.
+  useLayoutEffect(() => {
+    if (!isArriving) return
+    isArriving = false
+    scrollTo(0, 0)
+  }, [hash])
   return hash.replace(/^#\/?/, '').split('/')
 }
 
-export const go = (path: string) => {
-  location.hash = `/${path}`
+const arrive = (navigate: () => void) => {
+  const from = location.hash
+  navigate()
+  isArriving = location.hash !== from
+  // The browser reports the change a task later. Told now, the route and the state set beside it change in one render,
+  // and no screen in between is drawn.
+  dispatchEvent(new Event('hashchange'))
 }
+export const go = (path: string) => arrive(() => {
+  location.hash = `/${path}`
+})
+/** Like go, but the screen being left is dropped from history, so back skips it. */
+export const swap = (path: string) => arrive(() => location.replace(`#/${path}`))
 export const back = () => (history.length > 1 ? history.back() : go(''))
 
 // One authored icon set: 24px grid, 1.7 stroke, round joins.
@@ -73,21 +94,43 @@ export const Mark = ({ size = 20 }: { size?: number }) => (
 const TICK_MS = 100
 const seconds = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-/** A request is out and nothing is known about its progress: say so, and show the real time waited. */
-export function Waiting({ text }: { text: string }) {
+/** Seconds really waited since the caller appeared, e.g. "3,4". */
+export function useElapsed(): string {
   const [elapsed, setElapsed] = useState(0)
   useEffect(() => {
     const start = performance.now()
     const timer = setInterval(() => setElapsed(performance.now() - start), TICK_MS)
     return () => clearInterval(timer)
   }, [])
+  return seconds.format(elapsed / 1000)
+}
+
+/** A request is out and nothing is known about its progress: say so, and show the real time waited. */
+export function Waiting({ text }: { text: string }) {
+  const elapsed = useElapsed()
   return (
     <div className="waiting">
       <p role="status">{text}</p>
-      <span className="mono" aria-hidden="true">{seconds.format(elapsed / 1000)} sn</span>
+      <span className="mono" aria-hidden="true">{elapsed} sn</span>
       <i className="ruler heat" aria-hidden="true" />
     </div>
   )
+}
+
+interface FreshProps extends HTMLAttributes<HTMLSpanElement> {
+  /** What is watched. */
+  value: unknown
+  /** The animation class the content wears once the value has changed. */
+  effect: 'tick' | 'stamp'
+}
+
+/** Content that reacts when its value changes, and stays still when it first appears. */
+export function Fresh({ value, effect, className = '', ...rest }: FreshProps) {
+  const seen = useRef({ value, turn: 0 })
+  if (seen.current.value !== value) seen.current = { value, turn: seen.current.turn + 1 }
+  const { turn } = seen.current
+  // A new key remounts the span, which is what replays a CSS animation.
+  return <span key={turn} className={turn ? `${className} ${effect}` : className} {...rest} />
 }
 
 interface SheetProps {
@@ -142,7 +185,10 @@ export function Confirm({ title, body, action, onConfirm, onClose }: ConfirmProp
 interface CommandProps {
   placeholder: string
   busy: string | null
-  initial?: string
+  /** Text put into the box from outside. A new nonce inserts it again, even when the text is the same. */
+  insert?: { text: string; nonce: number }
+  /** False when the screen itself shows the wait; the bar then only keeps its cancel key. */
+  showsWait?: boolean
   /** A problem with the last request. Shown above the input, where the request was made. */
   notice?: string | null
   onSend: (text: string) => Promise<boolean>
@@ -151,9 +197,9 @@ interface CommandProps {
 }
 
 /** The one input of the app: type what you want. Text is kept if the request fails. */
-export function CommandBar({ placeholder, busy, initial = '', notice, onSend, onCancel, onCamera }: CommandProps) {
-  const [text, setText] = useState(initial)
-  useEffect(() => setText(initial), [initial])
+export function CommandBar({ placeholder, busy, insert, showsWait = true, notice, onSend, onCancel, onCamera }: CommandProps) {
+  const [text, setText] = useState(insert?.text ?? '')
+  useEffect(() => setText(insert?.text ?? ''), [insert?.nonce])
   const [hasMic, setHasMic] = useState(false)
   const [micError, setMicError] = useState<string | null>(null)
   useEffect(() => void canDictate().then(setHasMic), [])
@@ -168,6 +214,8 @@ export function CommandBar({ placeholder, busy, initial = '', notice, onSend, on
     }
   }
   const problem = micError ?? notice
+  // The screen shows what was asked while it waits, so the box rests. The text is kept and comes back if the request fails.
+  const isResting = Boolean(busy) && !showsWait
   const send = async () => {
     if (!text.trim() || busy) return
     if (await onSend(text.trim())) setText('')
@@ -181,12 +229,12 @@ export function CommandBar({ placeholder, busy, initial = '', notice, onSend, on
   return (
     <div className="command">
       {problem && !busy && <p className="card" role="alert">{problem}</p>}
-      {busy && <Waiting text={busy} />}
+      {busy && showsWait && <Waiting text={busy} />}
       <form className={busy ? 'is-busy' : undefined} onSubmit={(e) => { e.preventDefault(); void send() }}>
         {onCamera && (
-          <button type="button" className="btn ghost icon" onClick={onCamera} aria-label="Çizimden oluştur"><Icon name="camera" size={22} /></button>
+          <button type="button" className="btn ghost icon" onClick={onCamera} disabled={Boolean(busy)} aria-label="Çizimden oluştur"><Icon name="camera" size={22} /></button>
         )}
-        <textarea rows={1} maxLength={1200} value={text} placeholder={placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
+        <textarea rows={1} maxLength={1200} value={isResting ? '' : text} placeholder={isResting ? 'Yanıt bekleniyor…' : placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
         {hasMic && !busy && (
           <button type="button" className="btn ghost icon" onClick={() => void listen()} aria-label="Sesle anlat"><Icon name="mic" size={22} /></button>

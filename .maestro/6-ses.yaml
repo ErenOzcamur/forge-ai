@@ -1,0 +1,18 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge'a dön).*", timeout: 20000 }
+- runFlow:
+    when: { visible: "Forge'a dön" }
+    commands:
+      - tapOn: "Forge'a dön"
+- tapOn: "Sesle anlat"
+- runFlow:
+    when: { visible: "While using the app" }
+    commands:
+      - tapOn: "While using the app"
+# The system speech dialog: proves the plugin opens it. Spoken words cannot be fed to an emulator.
+- waitForAnimationToEnd
+- takeScreenshot: 13-ses
+- back
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 15000 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { diffSpecs } from '../../core/diff'
+import { diffSpecs, lostResults } from '../../core/diff'
 import { evaluateRecord, findMinimum, parseRecord, type RecordData, type Row } from '../../core/engine'
 import { checkEdit, parseSpec, type AppSpec } from '../../core/spec'
 import type { Version } from '../../data/repo'
@@ -30,14 +30,11 @@ const rowName = (spec: AppSpec, data: RecordData) => {
 
 /** Real checks run against this draft and the user's real rows. */
 function inspect(before: AppSpec, after: AppSpec, rows: Row[]) {
-  const computable = rows.every((row) => {
-    const { values } = evaluateRecord(after, row.data)
-    return after.computed.every((c) => values[c.id] !== undefined)
-  })
+  const lost = lostResults(before, after, rows)
   return [
     { name: 'Yapı, kimlikler ve formüller geçerli', ok: parseSpec(after).ok },
     { name: 'Mevcut alanlar ve türleri korunuyor', ok: checkEdit(before, after).length === 0 },
-    { name: `${rows.length} kayıt yeni kurallarla hesaplandı`, ok: computable },
+    { name: lost ? `${lost} kaydın hesabı boş kalıyor` : `${rows.length} kayıt yeni kurallarla hesaplandı`, ok: lost === 0, warnOnly: true },
   ]
 }
 
@@ -55,6 +52,7 @@ export function ChangeSheet({ before, after, rows, saving, error, onApply, onClo
   const diff = diffSpecs(before, after, rows)
   const checks = inspect(before, after, rows)
   const passed = checks.filter((c) => c.ok).length
+  const blocked = checks.some((c) => !c.ok && !c.warnOnly)
   return (
     <Sheet title="Değişiklik önizlemesi" onClose={onClose}>
       <p className="impact"><span><b>{diff.kept}</b> kayıt korunacak</span><i>{' · '}</i><span><b>{diff.changedRows.length}</b> sonuç değişecek</span></p>
@@ -64,12 +62,19 @@ export function ChangeSheet({ before, after, rows, saving, error, onApply, onClo
         <div className="list">
           {diff.changedRows.map((change, i) => (
             <div key={change.id} className="row changed">
-              <span className="grow title">{rowName(after, rows.find((r) => r.id === change.id)!.data)}</span>
-              <span className="swap" style={delay(i)}>
-                <del className={`tag ${toneOf(before, change.before)}`}>{change.before}</del>
-                <Icon name="chevron" size={14} />
-                <ins className={`tag ${toneOf(after, change.after)}`}>{change.after}</ins>
+              <span className="grow">
+                <span className="title">{rowName(after, rows.find((r) => r.id === change.id)!.data)}</span>
+                <span className="mono pairs">{change.values.map((v) => <span key={v.label}>{v.label} {show(v.from)} → <b>{show(v.to)}</b></span>)}</span>
               </span>
+              {change.before === change.after
+                ? change.after !== '—' && <span className={`tag ${toneOf(after, change.after)}`}>{change.after}</span>
+                : (
+                  <span className="swap" style={delay(i)}>
+                    <del className={`tag ${toneOf(before, change.before)}`}>{change.before}</del>
+                    <Icon name="chevron" size={14} />
+                    <ins className={`tag ${toneOf(after, change.after)}`}>{change.after}</ins>
+                  </span>
+                )}
             </div>
           ))}
         </div>
@@ -81,7 +86,7 @@ export function ChangeSheet({ before, after, rows, saving, error, onApply, onClo
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button className="btn" onClick={onClose}>Vazgeç</button>
-        <button className="btn primary" disabled={saving || passed < checks.length || diff.lines.length === 0} onClick={onApply}>{saving ? 'Uygulanıyor' : 'Uygula'}</button>
+        <button className="btn primary" disabled={saving || blocked || diff.lines.length === 0} onClick={onApply}>{saving ? 'Uygulanıyor' : 'Uygula'}</button>
       </div>
     </Sheet>
   )

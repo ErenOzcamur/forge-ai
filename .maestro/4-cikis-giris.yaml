@@ -1,12 +1,20 @@
 appId: tr.forge.ai
 ---
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*(Bugün hangi|Forge'a dön).*", timeout: 20000 }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge'a dön).*", timeout: 20000 }
 - runFlow:
     when: { visible: "Forge'a dön" }
     commands:
       - tapOn: "Forge'a dön"
 - tapOn: "Çıkış"
+# Sign-out asks first. The sheet is not always in the tree Maestro reads (see flow 1): by text, then by position.
+- waitForAnimationToEnd
+- tapOn: { text: "Çıkış yap", optional: true }
+- extendedWaitUntil: { visible: "Hesap oluştur", timeout: 6000, optional: true }
+- runFlow:
+    when: { notVisible: "Hesap oluştur" }
+    commands:
+      - tapOn: { point: "50%,86%" }
 - extendedWaitUntil: { visible: "Hesap oluştur", timeout: 15000 }
 - tapOn: "E-posta"
 - inputText: ${EMAIL}

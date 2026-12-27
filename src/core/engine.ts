@@ -40,8 +40,10 @@ export function parseField(f: Field, raw: string): { value?: string | number; er
   if (f.type === 'text') {
     return text.length > MAX_TEXT ? { error: `${f.label} en fazla ${MAX_TEXT} karakter` } : { value: text }
   }
-  if (!/^-?\d+([.,]\d+)?$/.test(text)) return { error: `${f.label} bir sayı olmalı` }
-  const value = Number(text.replace(',', '.'))
+  // Turkish writes thousands with dots: 1.500 is fifteen hundred, while 12.5 and 0.500 stay decimals.
+  const plain = /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(text) ? text.replaceAll('.', '') : text
+  if (!/^-?\d+([.,]\d+)?$/.test(plain)) return { error: `${f.label} bir sayı olmalı` }
+  const value = Number(plain.replace(',', '.'))
   if (!Number.isFinite(value)) return { error: `${f.label} çok büyük` }
   if (f.min !== undefined && value < f.min) return { error: `${f.label} en az ${f.min}` }
   if (f.max !== undefined && value > f.max) return { error: `${f.label} en fazla ${f.max}` }
@@ -68,6 +70,26 @@ export function runAction(spec: AppSpec, actionId: string, data: RecordData): Re
     const clamped = Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, raw))
     return Number.isFinite(clamped) ? { ...current, [step.field]: clamped } : current
   }, data)
+}
+
+type Action = AppSpec['actions'][number]
+
+/** The counters of a score tool: its visible numbers. */
+export const countersOf = (spec: AppSpec) => spec.fields.filter((f) => f.type === 'number' && !f.hidden)
+
+/** A button that only adds to one counter belongs to that counter. */
+export const counterStep = (action: Action) => (action.steps.length === 1 && action.steps[0]!.op === 'add' ? action.steps[0]! : null)
+
+/** A score tool without its own buttons still gets +1 / −1 for every counter. Any other spec is returned as it is. */
+export function withCounterKeys(spec: AppSpec): AppSpec {
+  if (spec.mode !== 'score' || spec.actions.length) return spec
+  return {
+    ...spec,
+    actions: countersOf(spec).flatMap((f) => [
+      { id: `${f.id}__dec`, label: `${f.label} −1`, steps: [{ op: 'add' as const, field: f.id, by: -1 }], confirm: false },
+      { id: `${f.id}__inc`, label: `${f.label} +1`, steps: [{ op: 'add' as const, field: f.id, by: 1 }], confirm: false },
+    ]),
+  }
 }
 
 const MAX_SCAN = 100_001

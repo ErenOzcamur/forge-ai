@@ -149,7 +149,7 @@ export function TeachSheet({ spec, onReview, onClose }: TeachProps) {
             {result.question ? (
               <>
                 <p><b>{fields.a.label} {show(result.question.a)}, {fields.b.label} {show(result.question.b)}</b> olursa sonuç ne olmalı?</p>
-                <button className="btn" disabled={isFull} onClick={() => add({ a: String(result.question!.a), b: String(result.question!.b), expected: '' })}>
+                <button className="btn" disabled={isFull} onClick={() => add({ a: String(result.question!.a).replace('.', ','), b: String(result.question!.b).replace('.', ','), expected: '' })}>
                   <Icon name="plus" size={18} />Bu soruyu örnek olarak ekle
                 </button>
               </>

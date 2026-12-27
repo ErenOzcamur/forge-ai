@@ -1,8 +1,8 @@
-# Forge AI test raporu (27 Aralık 2026)
+# Forge AI test raporu (28 Aralık 2026)
 
 Ortam: Android emülatörü (API 36, gerçek Supabase projesi ve gerçek Gemini), Chrome (360×800, yerel kip). **Fiziksel telefonda denenmedi.**
 
-Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` akışları.
+Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` akışları (1–6 son APK üzerinde geçti: elle kurma, yapay zekâ, çizim, çıkış-giriş, şablon ve grafik, ses penceresi).
 
 | No | Deneme | Durum | Kanıt veya eksik |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` 
 | T11 | Eski sürümle düzenleme | Geçti | canlı test reddi doğruluyor; iki cihazla denenmedi |
 | T12 | Çift dokunma, bağlantı kopması | Denenmedi | |
 | T13 | Kamera, galeri | Geçti (emülatör) | izin reddi denenmedi |
-| T14 | Çizimden sayaçlar | Geçti | elle sürüldü, gerçek model 2,8 sn |
+| T14 | Çizimden sayaçlar | Geçti | Maestro 3, gerçek model |
 | T15 | Skor kalıcılığı | Geçti | uygulama kapatılıp açıldı; sıfırlama onayı denenmedi |
 | T16 | Yapay zekâsız kullanım | Geçti | yerel testler, şablonlar |
 | T17 | Ağ kesintisinde açılış | Denenmedi | |
@@ -31,5 +31,5 @@ Koşulanlar: birim testleri, `tests/e2e.mjs`, `tests/live.test.ts`, `.maestro/` 
 ## Bilinen sınırlar
 
 - Maestro, alt pencerelerin (kayıt, önizleme) içini her zaman göremiyor; akışlar oraya konumla dokunuyor. TalkBack denenmedi.
-- Maestro 3 akışında galeri seçimi kararsız; çizim yolu elle sürülerek doğrulandı.
+- Maestro 3 akışı galeride `Pictures` klasöründe tek bir çizim görseli bekler ve ona konumla dokunur.
 - Hedef bulma en fazla 100.000 adım tarar.

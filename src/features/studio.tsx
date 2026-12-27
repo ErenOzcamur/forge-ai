@@ -2,7 +2,8 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { evaluateRecord } from '../core/engine'
 import type { AppSpec } from '../core/spec'
 import type { Repo, Source } from '../data/repo'
-import { back, go, Icon, message, show, type IconName } from '../ui/kit'
+import { back, go, Icon, message, show, swap, type IconName } from '../ui/kit'
+import { Specimen } from './templates'
 
 export interface Draft {
   id: string
@@ -39,7 +40,7 @@ export function Studio({ repo, draft, onChange, onDone }: Props) {
     try {
       await repo.createTool(draft.id, spec, draft.source)
       onDone()
-      location.replace(`#/tool/${draft.id}`)
+      swap(`tool/${draft.id}`)
     } catch (failure) {
       setError(message(failure))
       setSaving(false)
@@ -75,6 +76,7 @@ export function Studio({ repo, draft, onChange, onDone }: Props) {
         <button className="btn ghost icon" onClick={back} aria-label="Geri"><Icon name="back" /></button>
         <h2 className="grow">Taslak</h2>
       </header>
+      <Specimen spec={spec} />
       <label className="field">Aracın adı
         <input className="input title" maxLength={48} value={spec.title} onChange={(e) => rename({ title: e.target.value })} />
       </label>

@@ -1,0 +1,53 @@
+appId: tr.forge.ai
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge'a dön).*", timeout: 20000 }
+- runFlow:
+    when: { visible: "Forge'a dön" }
+    commands:
+      - tapOn: "Forge'a dön"
+# A user with tools reaches the gallery from the shortcut beside "Araçların".
+- tapOn: "Şablonlar"
+- extendedWaitUntil: { visible: "9 şablon", timeout: 10000 }
+- takeScreenshot: 10-sablonlar
+- tapOn: ".*Ders notları.*"
+- extendedWaitUntil: { visible: "Kaydet ve kullan", timeout: 15000 }
+- tapOn: "Kaydet ve kullan"
+- extendedWaitUntil: { visible: "Yeni kayıt", timeout: 20000 }
+- tapOn: "Yeni kayıt"
+- waitForAnimationToEnd
+- takeScreenshot: 11-kayit-formu
+# Record sheet is driven by position, see flow 1.
+- tapOn: { point: "50%,67%" }
+- inputText: "Fizik"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,77%" }
+- inputText: "70"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,86%" }
+- inputText: "80"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,93%" }
+- extendedWaitUntil: { visible: ".*Fizik.*", timeout: 15000 }
+# The chart needs two records.
+- tapOn: "Yeni kayıt"
+- waitForAnimationToEnd
+- tapOn: { point: "50%,67%" }
+- inputText: "Kimya"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,77%" }
+- inputText: "40"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,86%" }
+- inputText: "50"
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: { point: "50%,93%" }
+- extendedWaitUntil: { visible: ".*Kimya.*", timeout: 15000 }
+- scrollUntilVisible: { element: "Durum dağılımı", direction: DOWN }
+- takeScreenshot: 12-grafik

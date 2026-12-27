@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { counterStep, countersOf, withCounterKeys } from '../core/engine'
 import type { AppSpec } from '../core/spec'
 import { TEMPLATES, type Template } from '../data/templates'
-import { back, go, Icon } from '../ui/kit'
+import { back, go, Icon, show } from '../ui/kit'
 
 const MAX_CHIPS = 4
 const MAX_MARKS = 4
@@ -18,29 +19,65 @@ export function partsLine(spec: AppSpec): string {
 
 const more = (total: number, shown: number) => (total > shown ? <span className="chip mono">+{total - shown}</span> : null)
 
-function TemplateBody({ template }: { template: Template }) {
-  const { spec } = template
+/** A scoreboard as it opens: every counter at its starting value, over the keys that step it. Read, not pressed. */
+function Board({ spec }: { spec: AppSpec }) {
+  const { actions } = withCounterKeys(spec)
+  const others = actions.filter((a) => !counterStep(a))
+  return (
+    <>
+      <span className="counters">
+        {countersOf(spec).map((f) => (
+          <span key={f.id} className="counter">
+            <span className="muted">{f.label}</span>
+            <span className="figure">{show(f.min ?? 0)}</span>
+            <span className="chips">
+              {actions.filter((a) => counterStep(a)?.field === f.id).map((a) => {
+                const { by } = counterStep(a)!
+                return <span key={a.id} className={by > 0 ? 'chip step hot' : 'chip step'}>{by > 0 ? '+' : '−'}{show(Math.abs(by))}</span>
+              })}
+            </span>
+          </span>
+        ))}
+      </span>
+      {others.length > 0 && <span className="chips">{others.map((a) => <span key={a.id} className="chip key">{a.label}</span>)}</span>}
+    </>
+  )
+}
+
+interface BodyProps {
+  spec: AppSpec
+  tag: string
+  blurb?: string
+  /** Draw a scoreboard as its counters instead of naming them. */
+  board?: boolean
+}
+
+function TemplateBody({ spec, tag, blurb, board = false }: BodyProps) {
   const fields = spec.fields.filter((f) => !f.hidden)
   return (
     <>
       <span className="tcard-head">
         <span className="tcard-title">{spec.title}</span>
-        <span className="tag">{template.category}</span>
+        <span className="tag">{tag}</span>
       </span>
-      <span className="tcard-blurb">{template.blurb}</span>
-      <span className="chips">
-        {fields.slice(0, MAX_CHIPS).map((f) => (
-          <span key={f.id} className="chip"><Icon name={f.type === 'number' ? 'number' : 'text'} size={12} />{f.label}</span>
-        ))}
-        {more(fields.length, MAX_CHIPS)}
-      </span>
-      {/* A record tool is known by its statuses, a score tool by its buttons. */}
-      <span className="chips">
-        {spec.mode === 'score'
-          ? spec.actions.slice(0, MAX_MARKS).map((a) => <span key={a.id} className="chip key">{a.label}</span>)
-          : spec.rules.slice(0, MAX_MARKS).map((r) => <span key={r.label} className={`tag ${r.tone}`}>{r.label}</span>)}
-        {more(spec.mode === 'score' ? spec.actions.length : spec.rules.length, MAX_MARKS)}
-      </span>
+      {blurb && <span className="tcard-blurb">{blurb}</span>}
+      {board && spec.mode === 'score' ? <Board spec={spec} /> : (
+        <>
+          <span className="chips">
+            {fields.slice(0, MAX_CHIPS).map((f) => (
+              <span key={f.id} className="chip"><Icon name={f.type === 'number' ? 'number' : 'text'} size={12} />{f.label}</span>
+            ))}
+            {more(fields.length, MAX_CHIPS)}
+          </span>
+          {/* A record tool is known by its statuses, a score tool by its buttons. */}
+          <span className="chips">
+            {spec.mode === 'score'
+              ? spec.actions.slice(0, MAX_MARKS).map((a) => <span key={a.id} className="chip key">{a.label}</span>)
+              : spec.rules.slice(0, MAX_MARKS).map((r) => <span key={r.label} className={`tag ${r.tone}`}>{r.label}</span>)}
+            {more(spec.mode === 'score' ? spec.actions.length : spec.rules.length, MAX_MARKS)}
+          </span>
+        </>
+      )}
       <span className="mono tcard-foot">
         <span>{partsLine(spec)}</span>
         <Icon name={spec.mode === 'score' ? 'score' : 'rows'} size={14} />
@@ -59,9 +96,15 @@ interface CardProps {
 /** A template drawn in its own theme, with the parts it really has. */
 export function TemplateCard({ template, onPick, label }: CardProps) {
   const className = `tcard theme-${template.spec.theme}`
+  const body = <TemplateBody spec={template.spec} tag={template.category} blurb={template.blurb} />
   return onPick
-    ? <button className={className} aria-label={label} onClick={() => onPick(template)}><TemplateBody template={template} /></button>
-    : <div className={className}><TemplateBody template={template} /></div>
+    ? <button className={className} aria-label={label} onClick={() => onPick(template)}>{body}</button>
+    : <div className={className}>{body}</div>
+}
+
+/** A draft drawn as the tool it will become, in that tool's own theme. */
+export function Specimen({ spec }: { spec: AppSpec }) {
+  return <div className={`tcard specimen theme-${spec.theme}`}><TemplateBody spec={spec} tag="önizleme" board /></div>
 }
 
 /** Home: every template on one shelf. */

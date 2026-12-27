@@ -10,7 +10,7 @@ appId: tr.forge.ai
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: "Kayıt ol"
-- extendedWaitUntil: { visible: "Bugün hangi aracı kuralım.*", timeout: 20000 }
+- extendedWaitUntil: { visible: ".*kuralım.*", timeout: 20000 }
 - takeScreenshot: 01-ana
 - tapOn: "Elle kur"
 - tapOn: "Aracın adı"
@@ -31,7 +31,7 @@ appId: tr.forge.ai
 - tapOn: { point: "50%,93%" }
 - extendedWaitUntil: { visible: ".*Dune.*", timeout: 15000 }
 - back
-- assertVisible: "Bugün hangi aracı kuralım.*"
+- assertVisible: ".*kuralım.*"
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: ".*Kitaplar.*", timeout: 20000 }

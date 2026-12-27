@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { compile, FormulaError } from '../src/core/formula'
 import { parseSpec, checkEdit, restoreSpec } from '../src/core/spec'
-import { evaluateRecord, summarize, parseRecord, runAction, findMinimum } from '../src/core/engine'
-import { diffSpecs } from '../src/core/diff'
+import { evaluateRecord, summarize, parseRecord, runAction, findMinimum, withCounterKeys, counterStep } from '../src/core/engine'
+import { diffSpecs, lostResults } from '../src/core/diff'
 
 const grades = {
   schemaVersion: 1,
@@ -110,6 +110,21 @@ describe('engine', () => {
     expect(runAction(score.spec, 'minus', data)).toEqual({ home: 0 })
     expect(data).toEqual({ home: 0 })
   })
+  test('a scoreboard without buttons gets one −1 and one +1 key per visible counter; its own buttons are kept', () => {
+    const bare = parseSpec({
+      ...grades, mode: 'score', computed: [], rules: [], summaries: [], actions: [],
+      fields: [{ id: 'home', type: 'number', label: 'Ev', min: 0 }, { id: 'away', type: 'number', label: 'Konuk', min: 0, hidden: true }],
+    })
+    if (!bare.ok) throw new Error(bare.errors.join())
+    const keyed = withCounterKeys(bare.spec)
+    expect(keyed.actions.map((a) => [a.label, counterStep(a)?.field, counterStep(a)?.by])).toEqual([['Ev −1', 'home', -1], ['Ev +1', 'home', 1]])
+    expect(runAction(keyed, 'home__inc', {})).toEqual({ home: 1 })
+    expect(withCounterKeys(keyed)).toBe(keyed)
+    const records = parseSpec(grades)
+    if (!records.ok) throw new Error('fixture')
+    expect(withCounterKeys(records.spec)).toBe(records.spec)
+    expect(counterStep({ id: 'reset', label: 'Sıfırla', confirm: true, steps: [{ op: 'set', field: 'home', value: 0 }] })).toBeNull()
+  })
 })
 
 describe('diff', () => {
@@ -119,8 +134,19 @@ describe('diff', () => {
     if (!a.ok || !b.ok) throw new Error('fixture')
     const diff = diffSpecs(a.spec, b.spec, records)
     expect(diff.kept).toBe(2)
-    expect(diff.changedRows).toEqual([{ id: 'a', before: 'Geçti', after: 'Kaldı' }])
-    expect(diff.lines.join('\n')).toContain('Kural Kaldı: grade < 60 → grade < 65')
+    expect(diff.changedRows).toEqual([{ id: 'a', before: 'Geçti', after: 'Kaldı', values: [] }])
+    expect(diff.lines.join('\n')).toContain('Kural Kaldı: Başarı notu < 60 → Başarı notu < 65')
+  })
+})
+
+describe('lost results', () => {
+  test('counts records whose calculation worked before the edit and no longer does', () => {
+    const a = parseSpec(grades)
+    if (!a.ok) throw new Error('fixture')
+    const broken = { ...a.spec, computed: a.spec.computed.map((c) => ({ ...c, formula: 'mid / 0' })) }
+    expect(lostResults(a.spec, broken, records)).toBe(2)
+    expect(lostResults(a.spec, a.spec, records)).toBe(0)
+    expect(lostResults(a.spec, a.spec, [{ id: 'empty', data: {} }])).toBe(0)
   })
 })
 

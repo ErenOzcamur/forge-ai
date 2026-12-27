@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { evaluateRecord, runAction, summarize, type RecordData, type Row } from '../../core/engine'
+import { counterStep, countersOf, evaluateRecord, runAction, summarize, withCounterKeys, type RecordData, type Row } from '../../core/engine'
 import type { Part, PartKind } from '../../core/parts'
 import { checkEdit, restoreSpec, type AppSpec } from '../../core/spec'
 import type { Generate } from '../../data/ai-types'
 import type { Repo, Source, Tool, Version } from '../../data/repo'
-import { back, CommandBar, Confirm, go, Icon, message, Sheet, show } from '../../ui/kit'
+import { back, CommandBar, Confirm, Fresh, go, Icon, message, Sheet, show, scrollBehavior } from '../../ui/kit'
 import { useGenerate } from '../../ui/useGenerate'
 import { Insights } from './insights'
 import { ChangeSheet, GoalSheet, HistorySheet, Playground, RecordSheet } from './sheets'
@@ -22,6 +22,11 @@ type Panel =
   | { kind: 'teach' } | { kind: 'parts' } | { kind: 'part'; part: Part }
   | null
 
+/** The row that was just saved comes into view; a new one sits last, often under the command bar. */
+const reveal = (light: HTMLElement | null) => {
+  light?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
+}
+
 export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; generate: Generate | null }) {
   const [tool, setTool] = useState<Tool | null>(null)
   const [rows, setRows] = useState<Row[]>([])
@@ -34,6 +39,8 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   // Records must be read before they may be written, or a cached tool would overwrite them.
   const [ready, setReady] = useState(false)
   const [title, setTitle] = useState('')
+  // The record saved last, lit once. The turn replays it when the same record is saved again.
+  const [saved, setSaved] = useState<{ id: string; turn: number } | null>(null)
   const ai = useGenerate(generate)
   const touch = usePartPress((part) => setPanel({ kind: 'part', part }))
 
@@ -96,6 +103,9 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   const canGoal = spec.rules.length > 0 && visible.some((f) => f.type === 'number')
   const canTeach = spec.mode === 'records' && visible.filter((f) => f.type === 'number').length >= 2
   const mark = (kind: PartKind, partId: string) => partProps({ kind, id: partId }, panel?.kind === 'part' ? panel.part : null)
+  // A record is read as its first column, then the rest as label and value.
+  const [first, ...rest] = [...visible, ...spec.computed]
+  const kindOf = (f: object): PartKind => ('formula' in f ? 'computed' : 'field')
   const review = (next: AppSpec) => setPanel({ kind: 'change', spec: next, source: 'manual', revision })
 
   const commit = (next: AppSpec, source: Source, expected = revision) =>
@@ -127,26 +137,23 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
     })
   }
 
-  // A score tool without its own buttons still gets +1 / -1 for every number.
-  const counters = spec.fields.filter((f) => f.type === 'number' && !f.hidden)
-  const actionSpec: AppSpec = spec.mode !== 'score' || spec.actions.length
-    ? spec
-    : {
-        ...spec,
-        actions: counters.flatMap((f) => [
-          { id: `${f.id}__dec`, label: `${f.label} −1`, steps: [{ op: 'add' as const, field: f.id, by: -1 }], confirm: false },
-          { id: `${f.id}__inc`, label: `${f.label} +1`, steps: [{ op: 'add' as const, field: f.id, by: 1 }], confirm: false },
-        ]),
-      }
+  const counters = countersOf(spec)
+  const actionSpec = withCounterKeys(spec)
   const score = { ...Object.fromEntries(counters.map((f) => [f.id, f.min ?? 0])), ...rows[0]?.data }
+  /** What a button would do to the counters right now, as "Ev sahibi 2 → 0". */
+  const effectOf = (actionId: string) => {
+    const after = runAction(actionSpec, actionId, score)
+    // Hidden counters are reset too, so they are named as well.
+    return spec.fields.filter((f) => f.type === 'number' && after[f.id] !== score[f.id]).map((f) => `${f.label} ${show(score[f.id])} → ${show(after[f.id])}`)
+  }
+
+  const labelOf = (actionId: string) => actionSpec.actions.find((a) => a.id === actionId)?.label ?? ''
 
   // A button that only adds to one counter sits under that counter; the rest are listed below.
-  const stepOf = (a: Action) => (a.steps.length === 1 && a.steps[0]!.op === 'add' ? a.steps[0]! : null)
   const key = (a: Action) => {
-    const step = stepOf(a)
-    const after = runAction(actionSpec, a.id, score)
+    const step = counterStep(a)
     return (
-      <button key={a.id} {...(actionSpec === spec ? mark('action', a.id) : {})} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={!ready || counters.every((f) => after[f.id] === score[f.id])}
+      <button key={a.id} {...(actionSpec === spec ? mark('action', a.id) : {})} className={`btn ${step && step.by > 0 ? 'primary' : ''}`} aria-label={a.label} disabled={!ready || effectOf(a.id).length === 0}
         onClick={() => (a.confirm ? setPanel({ kind: 'reset', actionId: a.id }) : press(a.id))}>
         {step && actionSpec !== spec ? <span className="mono">{step.by > 0 ? '+' : '−'}{show(Math.abs(step.by))}</span> : a.label}
       </button>
@@ -182,7 +189,6 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
       </div>
 
       {(error && !panel) && <p className="error" role="alert">{error} <button className="btn" onClick={() => void load()}>Yenile</button></p>}
-      {(ai.error ?? note) && <p className="card" role="alert">{ai.error ?? note}</p>}
       {undo?.revision === revision && (
         <div className="bar applied">
           <Icon name="check" size={18} />
@@ -197,12 +203,12 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
             {counters.map((f) => (
               <div key={f.id} className="counter">
                 <p className="muted" {...mark('field', f.id)}>{f.label}</p>
-                <p className="figure" aria-live="polite"><span key={show(score[f.id])}>{show(score[f.id])}</span></p>
-                <div className="keys">{actionSpec.actions.filter((a) => stepOf(a)?.field === f.id).map(key)}</div>
+                <p className="figure" aria-live="polite"><Fresh value={score[f.id]} effect="tick">{show(score[f.id])}</Fresh></p>
+                <div className="keys">{actionSpec.actions.filter((a) => counterStep(a)?.field === f.id).map(key)}</div>
               </div>
             ))}
           </div>
-          <div className="grid">{actionSpec.actions.filter((a) => !stepOf(a)).map(key)}</div>
+          <div className="grid">{actionSpec.actions.filter((a) => !counterStep(a)).map(key)}</div>
         </>
       ) : (
         <>
@@ -211,28 +217,40 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
               {summarize(spec, rows.map((r) => r.data)).map((s) => (
                 <div key={s.id} {...mark('summary', s.id)}>
                   <p className="muted">{s.label}</p>
-                  <p className={s.value === null ? 'muted' : 'figure'}>{s.value === null ? 'Henüz veri yok' : show(s.value)}</p>
-                  <p className="mono muted">{s.count}/{rows.length} kayıt</p>
+                  <p className={s.value === null ? 'figure muted' : 'figure'}><Fresh value={s.value} effect="tick">{show(s.value)}</Fresh></p>
+                  {/* Only worth saying when some records are left out of the figure. */}
+                  {s.count < rows.length && <p className="mono muted">{s.count}/{rows.length} kayıt</p>}
                 </div>
               ))}
             </div>
           )}
           <Insights spec={spec} rows={rows} />
           <button className="btn primary" disabled={!ready} onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
-          {rows.length === 0 && <p className="muted">Henüz kayıt yok.</p>}
+          {ready && rows.length === 0 && (
+            <div className="blank">
+              {/* The shape of a record, drawn from the tool's own labels. No values are made up. */}
+              <div className="row" aria-hidden="true">
+                <span className="grow">
+                  <span className="title">{first?.label}</span>
+                  <span className="mono pairs">{rest.map((f) => <span key={f.id}>{f.label} <b>—</b></span>)}</span>
+                </span>
+              </div>
+              <p className="mono muted">Henüz kayıt yok. İlk kayıt buraya gelir.</p>
+            </div>
+          )}
           <div className="list">
             {rows.map((row) => {
               const { values, status } = evaluateRecord(spec, row.data)
-              const [first, ...rest] = [...visible, ...spec.computed]
-              const kindOf = (f: object): PartKind => ('formula' in f ? 'computed' : 'field')
               return (
                 <div key={row.id} className="record">
+                  {/* Only the light is remounted on a save; the row stays, so a status that changed can show it. */}
+                  {saved?.id === row.id && <i key={saved.turn} ref={reveal} className="flash" aria-hidden="true" />}
                   <button className="row grow" onClick={() => setPanel({ kind: 'record', row })}>
                     <span className="grow">
                       <span className="title" {...(first ? mark(kindOf(first), first.id) : {})}>{first && show(values[first.id])}</span>
                       <span className="mono pairs">{rest.map((f) => <span key={f.id} {...mark(kindOf(f), f.id)}>{f.label} <b>{show(values[f.id])}</b></span>)}</span>
                     </span>
-                    {status && <span className={`tag ${status.tone}`} {...mark('rule', status.label)}>{status.label}</span>}
+                    {status && <Fresh value={status.label} effect="stamp" className={`tag ${status.tone}`} {...mark('rule', status.label)}>{status.label}</Fresh>}
                   </button>
                   {canGoal && <button className="btn ghost icon" aria-label="Hedef bul" title="Hedef bul" onClick={() => setPanel({ kind: 'goal', row })}><Icon name="target" /></button>}
                 </div>
@@ -242,7 +260,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
         </>
       )}
 
-      <CommandBar placeholder="Bu aracı değiştir…" busy={ai.busy} onSend={ask} onCancel={ai.cancel} />
+      <CommandBar placeholder="Bu aracı değiştir…" busy={ai.busy} notice={ai.error ?? note} onSend={ask} onCancel={ai.cancel} />
 
       {panel?.kind === 'record' && (
         <RecordSheet spec={spec} row={panel.row} saving={saving} error={error} onClose={close}
@@ -251,6 +269,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
             void write(async () => {
               await repo.saveRecord(id, row)
               setRows((all) => (panel.row ? all.map((r) => (r.id === row.id ? row : r)) : [...all, row]))
+              setSaved((last) => ({ id: row.id, turn: (last?.turn ?? 0) + 1 }))
             })
           }}
           onDelete={panel.row ? () => void write(async () => {
@@ -302,7 +321,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
           })} />
       )}
       {panel?.kind === 'reset' && (
-        <Confirm title="Emin misin?" body="Değerler değişecek." action="Evet, uygula" onClose={close}
+        <Confirm title={`“${labelOf(panel.actionId)}” uygulansın mı?`} body={`${effectOf(panel.actionId).join(', ')}. Geri alınamaz.`} action={labelOf(panel.actionId)} onClose={close}
           onConfirm={() => { press(panel.actionId); close() }} />
       )}
     </div>
