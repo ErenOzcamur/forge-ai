@@ -1,11 +1,6 @@
 // What an edit would change, computed on the device from the user's real records.
-import { evaluateRecord, type RecordData } from './engine'
+import { evaluateRecord, type Row } from './engine'
 import type { AppSpec } from './spec'
-
-export interface Row {
-  id: string
-  data: RecordData
-}
 
 const THEME = { paper: 'Kâğıt', midnight: 'Gece' }
 

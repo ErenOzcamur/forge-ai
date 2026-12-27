@@ -3,6 +3,10 @@ import { compile, type Value } from './formula'
 import type { AppSpec, Field } from './spec'
 
 export type RecordData = Readonly<Record<string, string | number>>
+export interface Row {
+  id: string
+  data: RecordData
+}
 
 export function evaluateRecord(spec: AppSpec, data: RecordData) {
   const values: Record<string, unknown> = { ...data }
