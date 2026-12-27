@@ -5,6 +5,7 @@ import type { Generate, GenerateResult } from './data/ai-types'
 import { createGenerate } from './data/ai'
 import { supabase } from './data/client'
 import { clearCache, withSpecCache } from './data/offline'
+import { deviceStorage } from './data/device'
 import { createLocalRepo, type Repo, type Source } from './data/repo'
 import { createSupabaseRepo } from './data/supabase-repo'
 import { Auth } from './features/auth'
@@ -17,7 +18,7 @@ import { CommandBar, go, Sheet, useRoute } from './ui/kit'
 import { useGenerate } from './ui/useGenerate'
 
 export function App() {
-  if (!supabase) return <Shell repo={createLocalRepo(localStorage)} generate={null} onSignOut={null} />
+  if (!supabase) return <Shell repo={createLocalRepo(deviceStorage())} generate={null} onSignOut={null} />
   return <CloudApp client={supabase} />
 }
 

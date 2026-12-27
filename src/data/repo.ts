@@ -57,7 +57,8 @@ type Db = Record<string, Stored>
 
 export interface KeyValue {
   getItem(key: string): string | null
-  setItem(key: string, value: string): void
+  /** May return a promise that resolves once the value is safely stored. */
+  setItem(key: string, value: string): unknown
 }
 
 const KEY = 'forge.local.v1'
@@ -74,7 +75,10 @@ export function createLocalRepo(storage: KeyValue): Repo {
       throw new Error('Cihazdaki kayıt dosyası okunamadı')
     }
   }
-  const write = (db: Db) => storage.setItem(KEY, JSON.stringify(db))
+  // getItem must already see the new value when setItem returns; the await is only for durability.
+  const write = async (db: Db) => {
+    await storage.setItem(KEY, JSON.stringify(db))
+  }
   const now = () => new Date().toISOString()
 
   const toTool = (id: string, stored: Stored): Tool => {
@@ -86,11 +90,11 @@ export function createLocalRepo(storage: KeyValue): Repo {
     if (!stored) throw new Error('Araç bulunamadı')
     return stored
   }
-  const update = (id: string, change: (stored: Stored) => Partial<Stored>): Stored => {
+  const update = async (id: string, change: (stored: Stored) => Partial<Stored>): Promise<Stored> => {
     const db = read()
     const stored = must(db, id)
     const next = { ...stored, ...change(stored), updatedAt: now() }
-    write({ ...db, [id]: next })
+    await write({ ...db, [id]: next })
     return next
   }
 
@@ -108,11 +112,11 @@ export function createLocalRepo(storage: KeyValue): Repo {
       const db = read()
       if (db[id]) return toTool(id, db[id])
       const stored = { versions: [{ revision: 1, spec: assertSpec(spec), source, createdAt: now() }], records: {}, updatedAt: now() }
-      write({ ...db, [id]: stored })
+      await write({ ...db, [id]: stored })
       return toTool(id, stored)
     },
     async commitVersion(toolId, expectedRevision, spec, source) {
-      const stored = update(toolId, ({ versions }) => {
+      const stored = await update(toolId, ({ versions }) => {
         const active = versions.at(-1)!
         if (active.revision !== expectedRevision) throw new ConflictError()
         const next = { revision: active.revision + 1, spec: assertSpec(spec, active.spec), source, createdAt: now() }
@@ -127,14 +131,14 @@ export function createLocalRepo(storage: KeyValue): Repo {
       return Object.entries(must(read(), toolId).records).map(([id, data]) => ({ id, data }))
     },
     async saveRecord(toolId, row) {
-      update(toolId, ({ records }) => ({ records: { ...records, [row.id]: row.data } }))
+      await update(toolId, ({ records }) => ({ records: { ...records, [row.id]: row.data } }))
     },
     async deleteRecord(toolId, rowId) {
-      update(toolId, ({ records }) => ({ records: Object.fromEntries(Object.entries(records).filter(([id]) => id !== rowId)) }))
+      await update(toolId, ({ records }) => ({ records: Object.fromEntries(Object.entries(records).filter(([id]) => id !== rowId)) }))
     },
     async deleteTool(toolId) {
       const db = read()
-      write(Object.fromEntries(Object.entries(db).filter(([id]) => id !== toolId)))
+      await write(Object.fromEntries(Object.entries(db).filter(([id]) => id !== toolId)))
     },
   }
 }

@@ -1,3 +1,4 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluateRecord, runAction, summarize, type RecordData, type Row } from '../../core/engine'
 import { checkEdit, restoreSpec, type AppSpec } from '../../core/spec'
@@ -49,6 +50,13 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   useEffect(() => {
     void load()
   }, [load])
+  // Status bar icons must stay readable on a light (paper) tool.
+  const paper = tool?.spec.theme === 'paper'
+  useEffect(() => {
+    if (!paper) return
+    void SystemBars.setStyle({ style: SystemBarsStyle.Light })
+    return () => void SystemBars.setStyle({ style: SystemBarsStyle.Dark })
+  }, [paper])
   const loadVersions = useCallback(() => repo.listVersions(id), [repo, id])
   const close = useCallback(() => {
     setPanel(null)

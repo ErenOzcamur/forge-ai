@@ -6,6 +6,7 @@ import '@fontsource-variable/schibsted-grotesk'
 import '@fontsource-variable/martian-mono/standard.css'
 import './ui/styles.css'
 import { App } from './App'
+import { loadDeviceStorage } from './data/device'
 
 // Android back: close the open sheet first, then go back, and only then leave the app.
 if (Capacitor.isNativePlatform()) {
@@ -18,4 +19,8 @@ if (Capacitor.isNativePlatform()) {
   void navigator.serviceWorker.register('./sw.js')
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+const root = createRoot(document.getElementById('root')!)
+loadDeviceStorage().then(
+  () => root.render(<App />),
+  () => root.render(<p role="alert">Cihazdaki kayıtlar okunamadı. Uygulamayı kapatıp yeniden aç.</p>),
+)
