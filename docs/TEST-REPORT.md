@@ -1,7 +1,7 @@
 # Forge AI test report
 
 Android runs: 28 December 2026, on an emulator (API 36) with a real Supabase project and real Gemini. **Not tried on a physical phone.**
-The English interface was added on 30 December 2026. It is covered by the unit and browser tests; the Android runs below used the Turkish interface and were not repeated.
+The English interface was added on 30 December 2026. It is covered by the unit and browser tests. On the emulator, version 1.1 was installed over 1.0, opened in English and switched to Turkish on the sign-in screen; the Android flows below used the Turkish interface and were not repeated.
 
 What was run: unit tests, `tests/e2e.mjs` (Chrome, 360×800, local mode, both languages), `tests/live.test.ts`, and the `.maestro/` flows 0–14. The hard-case flows cover thousands separators and double taps, cancelling, offline use, fast scoring, killing the app and sending it to the background during generation, a refused microphone, landscape, and sign-in errors.
 
@@ -28,7 +28,7 @@ What was run: unit tests, `tests/e2e.mjs` (Chrome, 360×800, local mode, both la
 | T19 | Delete a tool | Passed | browser test |
 | T20 | Signed APK | Partly | emulator only |
 | Voice | Describe by voice | Partly | the Turkish recognition window opens; spoken text reaching the box was not tried |
-| English AI | Labels in English from an English request | Not tried | needs the updated `forge-generate` function deployed |
+| English AI | Labels in English from an English request | Passed | live test against the deployed function: no Turkish letters in the labels |
 
 ## Known limits
 

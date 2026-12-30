@@ -54,6 +54,13 @@ describe.skipIf(!process.env.LIVE)('live project', () => {
       console.log('sketch', JSON.stringify(sketch))
     }
 
+    // Labels follow the language of the interface
+    const english = await b.client.functions.invoke('forge-generate', { body: { task: 'create', lang: 'en', prompt: 'Track my books: title, total pages and pages read. Show the pages left and mark finished books.' } })
+    console.log('english', JSON.stringify(english.data))
+    expect(english.error).toBeNull()
+    expect(english.data.kind).toBe('spec')
+    expect(JSON.stringify(english.data.spec)).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
+
     await a.repo.deleteTool(id)
     expect(await a.repo.listTools()).toEqual([])
   })
