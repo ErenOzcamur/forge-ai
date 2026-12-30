@@ -85,7 +85,7 @@ Bu, Android emülatöründe yapılmış gerçek bir Gemini denemesi. Forge başl
 Model hiçbir zaman kod yazmaz. Aracı tarif eden küçük bir JSON olan **AppSpec**'i doldurur; kabul edip etmemeye uygulama karar verir.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Cümle veya çizim"] --> B["Edge function<br/>giriş, hız sınırı"]
     B --> C["Gemini"]
     C --> D{"AppSpec<br/>geçerli mi?"}
@@ -93,7 +93,6 @@ flowchart LR
     D -- evet --> E["Önizleme"]
     E -- "onaylarsan" --> F["Çalışan araç"]
     T["Şablon veya elle kurma"] --> E
-    F -- "değişiklik iste" --> A
 ```
 
 Eksiksiz bir araç bundan ibaret:

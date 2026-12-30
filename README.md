@@ -85,7 +85,7 @@ This is an actual Gemini run on an Android emulator. Forge read the title, both 
 The model never writes code. It fills in an **AppSpec**, a small JSON description of a tool, and the app decides whether to accept it.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Sentence or sketch"] --> B["Edge function<br/>sign-in, rate limit"]
     B --> C["Gemini"]
     C --> D{"AppSpec<br/>valid?"}
@@ -93,7 +93,6 @@ flowchart LR
     D -- yes --> E["Preview"]
     E -- "you approve" --> F["Working tool"]
     T["Template or manual"] --> E
-    F -- "ask for a change" --> A
 ```
 
 This is a complete tool:
