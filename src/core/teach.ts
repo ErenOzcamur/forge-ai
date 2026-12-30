@@ -1,4 +1,5 @@
 // Teach by Example: finds the integer percentage weights that fit the user's own rows. No model.
+import { t } from './i18n'
 import type { AppSpec, Field } from './spec'
 
 export interface Example {
@@ -24,7 +25,7 @@ const DEFAULT_SPAN = 100
 /** The shortest decimal form of each number, as integers on one shared scale. */
 function toScaledIntegers(numbers: number[]): bigint[] {
   const parts = numbers.map((n) => {
-    if (!Number.isFinite(n)) throw new Error('Örnekler geçerli bir sayı olmalı')
+    if (!Number.isFinite(n)) throw new Error(t('Örnekler geçerli bir sayı olmalı', 'Examples must be valid numbers'))
     const [mantissa = '', exponent = '0'] = String(n).split('e')
     const [whole = '', fraction = ''] = mantissa.split('.')
     return { digits: BigInt(whole + fraction), power: Number(exponent) - fraction.length }
@@ -74,11 +75,11 @@ export function teachWeights(
 ): TeachResult {
   const numericField = (id: string): Field => {
     const f = spec.fields.find((x) => x.id === id && x.type === 'number')
-    if (!f) throw new Error(`Sayısal alan yok: ${id}`)
+    if (!f) throw new Error(t(`Sayısal alan yok: ${id}`, `No number field: ${id}`))
     return f
   }
   const [a, b] = [numericField(fieldA), numericField(fieldB)]
-  if (fieldA === fieldB) throw new Error('İki farklı alan seçilmeli')
+  if (fieldA === fieldB) throw new Error(t('İki farklı alan seçilmeli', 'Choose two different fields'))
 
   const fits = examples.map(fittingPercentages)
   const candidates = PERCENTAGES.filter((w) => fits.every((fit) => fit.includes(w)))

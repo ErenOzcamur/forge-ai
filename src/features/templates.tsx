@@ -3,17 +3,18 @@ import { counterStep, countersOf, withCounterKeys } from '../core/engine'
 import type { AppSpec } from '../core/spec'
 import { TEMPLATES, type Template } from '../data/templates'
 import { back, go, Icon, show } from '../ui/kit'
+import { count, t } from '../core/i18n'
 
 const MAX_CHIPS = 4
 const MAX_MARKS = 4
 
 /** What a tool is made of, counted from its definition. */
 export function partsLine(spec: AppSpec): string {
-  const count = (n: number, noun: string) => (n > 0 ? [`${n} ${noun}`] : [])
+  const some = (n: number, tr: string, en: string) => (n > 0 ? [count(n, tr, en)] : [])
   const fields = spec.fields.filter((f) => !f.hidden).length
   const parts = spec.mode === 'score'
-    ? [...count(fields, 'sayaç'), ...count(spec.actions.length, 'düğme')]
-    : [...count(fields, 'alan'), ...count(spec.computed.length, 'hesap'), ...count(spec.rules.length, 'kural')]
+    ? [...some(fields, 'sayaç', 'counter'), ...some(spec.actions.length, 'düğme', 'button')]
+    : [...some(fields, 'alan', 'field'), ...some(spec.computed.length, 'hesap', 'calculation'), ...some(spec.rules.length, 'kural', 'rule')]
   return parts.join(' · ')
 }
 
@@ -104,7 +105,7 @@ export function TemplateCard({ template, onPick, label }: CardProps) {
 
 /** A draft drawn as the tool it will become, in that tool's own theme. */
 export function Specimen({ spec }: { spec: AppSpec }) {
-  return <div className={`tcard specimen theme-${spec.theme}`}><TemplateBody spec={spec} tag="önizleme" board /></div>
+  return <div className={`tcard specimen theme-${spec.theme}`}><TemplateBody spec={spec} tag={t('önizleme', 'preview')} board /></div>
 }
 
 /** Home: every template on one shelf. */
@@ -112,18 +113,18 @@ export function TemplateShelf({ onPick }: { onPick: (template: Template) => void
   return (
     <section>
       <div className="head">
-        <h2>Şablonla başla</h2>
-        <button className="btn quiet" aria-label={`Tümü: ${TEMPLATES.length} şablon`} onClick={() => go('templates')}>
-          Tümü <span className="mono muted">{TEMPLATES.length}</span>
+        <h2>{t('Şablonla başla', 'Start from a template')}</h2>
+        <button className="btn quiet" aria-label={t(`Tümü: ${TEMPLATES.length} şablon`, `All: ${TEMPLATES.length} templates`)} onClick={() => go('templates')}>
+          {t('Tümü', 'All')} <span className="mono muted">{TEMPLATES.length}</span>
         </button>
       </div>
       <div className="shelf">
         {TEMPLATES.map((template) => (
           // Named by title only: the UI tests find a saved tool by a word of its title, and a blurb must not answer for it.
-          <TemplateCard key={template.id} template={template} onPick={onPick} label={`${template.spec.title} şablonu`} />
+          <TemplateCard key={template.id} template={template} onPick={onPick} label={t(`${template.spec.title} şablonu`, `${template.spec.title} template`)} />
         ))}
       </div>
-      <p className="hint">Taslağı açılır; adları değiştirip kaydedersin. Yapay zekâ gerekmez.</p>
+      <p className="hint">{t('Taslağı açılır; adları değiştirip kaydedersin. Yapay zekâ gerekmez.', 'Opens as a draft; rename what you like and save. No AI needed.')}</p>
     </section>
   )
 }
@@ -136,13 +137,13 @@ export function Templates({ onPick }: { onPick: (template: Template) => void }) 
   return (
     <>
       <header className="bar">
-        <button className="btn ghost icon" onClick={back} aria-label="Geri"><Icon name="back" /></button>
-        <h2 className="grow">Şablonlar</h2>
-        <span className="mono muted" aria-live="polite">{shown.length} şablon</span>
+        <button className="btn ghost icon" onClick={back} aria-label={t('Geri', 'Back')}><Icon name="back" /></button>
+        <h2 className="grow">{t('Şablonlar', 'Templates')}</h2>
+        <span className="mono muted" aria-live="polite">{count(shown.length, 'şablon', 'template')}</span>
       </header>
-      <p className="lede">Hazır bir araçla başla. Taslağı açılır; adını ve alan adlarını değiştirip kaydedersin. Yapay zekâ gerekmez.</p>
-      <div className="filters" role="group" aria-label="Kategori">
-        <button className="btn quiet" aria-pressed={category === null} onClick={() => setCategory(null)}>Tümü</button>
+      <p className="lede">{t('Hazır bir araçla başla. Taslağı açılır; adını ve alan adlarını değiştirip kaydedersin. Yapay zekâ gerekmez.', 'Start from a ready-made tool. It opens as a draft; rename the tool and its fields, then save. No AI needed.')}</p>
+      <div className="filters" role="group" aria-label={t('Kategori', 'Category')}>
+        <button className="btn quiet" aria-pressed={category === null} onClick={() => setCategory(null)}>{t('Tümü', 'All')}</button>
         {categories.map((name) => (
           <button key={name} className="btn quiet" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>
         ))}

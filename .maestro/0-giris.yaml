@@ -2,7 +2,12 @@
 appId: tr.forge.ai
 ---
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön|Hesap oluştur).*", timeout: 30000 }
+- extendedWaitUntil: { visible: ".*(kuralım|Forge.a dön|Hesap oluştur|Türkçeye geç).*", timeout: 30000 }
+# The app opens in English; these flows read the Turkish interface.
+- runFlow:
+    when: { visible: "Türkçeye geç" }
+    commands:
+      - tapOn: "Türkçeye geç"
 - runFlow:
     when: { visible: "Hesap oluştur" }
     commands:

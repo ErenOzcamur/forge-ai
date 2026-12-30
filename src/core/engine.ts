@@ -1,6 +1,7 @@
 // Pure runtime: same spec + same records = same result, with no network and no model.
 import { compile, type Value } from './formula'
 import type { AppSpec, Field } from './spec'
+import { lang, t } from './i18n'
 
 export type RecordData = Readonly<Record<string, string | number>>
 export interface Row {
@@ -36,17 +37,20 @@ const MAX_TEXT = 100
 
 export function parseField(f: Field, raw: string): { value?: string | number; error?: string } {
   const text = raw.trim()
-  if (!text) return f.required ? { error: `${f.label} boş bırakılamaz` } : {}
+  if (!text) return f.required ? { error: t(`${f.label} boş bırakılamaz`, `${f.label} is required`) } : {}
   if (f.type === 'text') {
-    return text.length > MAX_TEXT ? { error: `${f.label} en fazla ${MAX_TEXT} karakter` } : { value: text }
+    return text.length > MAX_TEXT ? { error: t(`${f.label} en fazla ${MAX_TEXT} karakter`, `${f.label} can have at most ${MAX_TEXT} characters`) } : { value: text }
   }
   // Turkish writes thousands with dots: 1.500 is fifteen hundred, while 12.5 and 0.500 stay decimals.
-  const plain = /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(text) ? text.replaceAll('.', '') : text
-  if (!/^-?\d+([.,]\d+)?$/.test(plain)) return { error: `${f.label} bir sayı olmalı` }
+  // English does the opposite: 1,500 is fifteen hundred.
+  const plain = lang === 'tr'
+    ? /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(text) ? text.replaceAll('.', '') : text
+    : /^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(text) ? text.replaceAll(',', '') : text
+  if (!/^-?\d+([.,]\d+)?$/.test(plain)) return { error: t(`${f.label} bir sayı olmalı`, `${f.label} must be a number`) }
   const value = Number(plain.replace(',', '.'))
-  if (!Number.isFinite(value)) return { error: `${f.label} çok büyük` }
-  if (f.min !== undefined && value < f.min) return { error: `${f.label} en az ${f.min}` }
-  if (f.max !== undefined && value > f.max) return { error: `${f.label} en fazla ${f.max}` }
+  if (!Number.isFinite(value)) return { error: t(`${f.label} çok büyük`, `${f.label} is too large`) }
+  if (f.min !== undefined && value < f.min) return { error: t(`${f.label} en az ${f.min}`, `${f.label} must be at least ${f.min}`) }
+  if (f.max !== undefined && value > f.max) return { error: t(`${f.label} en fazla ${f.max}`, `${f.label} must be at most ${f.max}`) }
   return { value }
 }
 
@@ -97,7 +101,7 @@ const MAX_SCAN = 100_001
 /** "What is the lowest value of this field that gives this status?" by running the real rules in order. */
 export function findMinimum(spec: AppSpec, data: RecordData, fieldId: string, statusLabel: string): number | null {
   const f = spec.fields.find((x) => x.id === fieldId && x.type === 'number')
-  if (!f) throw new Error(`Sayısal alan yok: ${fieldId}`)
+  if (!f) throw new Error(t(`Sayısal alan yok: ${fieldId}`, `No number field: ${fieldId}`))
   const from = Math.ceil(f.min ?? 0)
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(from + MAX_SCAN)) return null
   const max = Math.floor(f.max ?? Infinity)

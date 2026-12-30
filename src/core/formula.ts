@@ -1,4 +1,5 @@
 // Safe expression language for computed fields and rules. No eval: tokens -> closures.
+import { t } from './i18n'
 
 export type Value = number | boolean | null
 export type Scope = Readonly<Record<string, unknown>>
@@ -48,14 +49,14 @@ function tokenize(source: string): string[] {
   TOKEN.lastIndex = 0
   while (TOKEN.lastIndex < text.length) {
     const match = TOKEN.exec(text)
-    if (!match) throw new FormulaError(`Formülde desteklenmeyen ifade: ${source}`)
+    if (!match) throw new FormulaError(t(`Formülde desteklenmeyen ifade: ${source}`, `Unsupported expression in formula: ${source}`))
     tokens.push(match[1]!)
   }
   return tokens
 }
 
 export function compile(source: string): Formula {
-  if (source.length > MAX_LENGTH) throw new FormulaError('Formül çok uzun')
+  if (source.length > MAX_LENGTH) throw new FormulaError(t('Formül çok uzun', 'The formula is too long'))
   const tokens = tokenize(source)
   const refs: string[] = []
   let position = 0
@@ -63,7 +64,7 @@ export function compile(source: string): Formula {
 
   const peek = () => tokens[position]
   const fail = (): never => {
-    throw new FormulaError(`Geçersiz formül: ${source}`)
+    throw new FormulaError(t(`Geçersiz formül: ${source}`, `Invalid formula: ${source}`))
   }
   const expect = (token: string) => {
     if (tokens[position++] !== token) fail()
@@ -82,7 +83,7 @@ export function compile(source: string): Formula {
   }
 
   const unary = (): Formula['run'] => {
-    if (++depth > MAX_DEPTH) throw new FormulaError('Formül çok karmaşık')
+    if (++depth > MAX_DEPTH) throw new FormulaError(t('Formül çok karmaşık', 'The formula is too complex'))
     const node = primary()
     depth--
     return node

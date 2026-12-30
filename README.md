@@ -26,7 +26,7 @@ Forge builds that tool while you wait. You add records, it does the maths, and y
 
 <img src="docs/media/demo.gif" alt="Demo: a grade tracker is created from a template, a record is added, the pass mark is moved, and the change is previewed and applied" width="100%">
 
-<p align="center"><i>Recorded from the real app with sample data. The interface is in Turkish. The <a href="https://erenozcamur.github.io/forge-ai/">browser demo</a> has templates and the manual builder; AI is off there, and your data stays in your browser.</i></p>
+<p align="center"><i>Recorded from the real app with sample data. The app opens in English and switches to Turkish with one tap. The <a href="https://erenozcamur.github.io/forge-ai/">browser demo</a> has templates and the manual builder; AI is off there, and your data stays in your browser.</i></p>
 
 ## From a drawing to a working tool
 
@@ -43,7 +43,7 @@ Forge builds that tool while you wait. You add records, it does the maths, and y
   </tr>
 </table>
 
-This is an actual Gemini run on an Android emulator. Forge read the title, both team names and all four buttons from the picture.
+This is an actual Gemini run on an Android emulator, in the Turkish interface. Forge read the title, both team names and all four buttons from the picture.
 
 ## What makes it different
 
@@ -149,7 +149,7 @@ npm run apk                                # debug APK
 npm run apk:release                        # signed APK, needs your own android/keystore.properties
 ```
 
-The APK scripts expect macOS with JDK 25 and the Android SDK at `/opt/homebrew/share/android-commandlinetools`; change the paths in `package.json` for other setups. Android flows for [Maestro](https://maestro.mobile.dev) are in `.maestro/`.
+The APK scripts expect macOS with JDK 25 and the Android SDK at `/opt/homebrew/share/android-commandlinetools`; change the paths in `package.json` for other setups. Android flows for [Maestro](https://maestro.mobile.dev) are in `.maestro/`; they read the Turkish interface, so run `0-giris.yaml` first: it switches the language.
 
 `node scripts/readme-media.mjs` records the demo and screenshots on this page again, after a local-mode build; it needs Chrome and ffmpeg (the sketch pictures come from the emulator).
 
@@ -164,6 +164,7 @@ The APK scripts expect macOS with JDK 25 and the Android SDK at `/opt/homebrew/s
 | `src/data/` | Device and Supabase storage behind one interface, AI client, templates |
 | `src/features/` | Screens |
 | `src/ui/` | Shared components and styles |
+| `src/core/i18n.ts` | English and Turkish: each text is written once in both, side by side |
 | `supabase/` | Database schema and the `forge-generate` edge function |
 | `tests/`, `.maestro/` | Unit, browser, live and Android tests |
 
@@ -171,7 +172,7 @@ The APK scripts expect macOS with JDK 25 and the Android SDK at `/opt/homebrew/s
 
 ## Status
 
-Forge was built for a live demo in December 2026. It is tested in Chrome and on an Android emulator, **not yet on a physical phone**. The [test report](docs/TEST-RAPORU.md) (Turkish) lists what passed and what is still open.
+Forge was built for a live demo in December 2026. It is tested in Chrome and on an Android emulator, **not yet on a physical phone**. The [test report](docs/TEST-REPORT.md) lists what passed and what is still open.
 
 A tool holds up to 8 fields and works on numbers and text. Games, messaging, payments, notifications and internet data are out of scope, and Forge tells you so when asked.
 

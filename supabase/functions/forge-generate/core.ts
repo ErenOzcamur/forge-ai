@@ -28,14 +28,16 @@ export function parseRequest(input: unknown): GenerateRequest {
   const prompt = (body.prompt ?? '').trim()
   if (prompt.length > MAX_PROMPT) throw tooLarge()
 
+  const lang = body.lang === 'en' ? { lang: 'en' as const } : {}
+
   if (body.task === 'create') {
     if (!prompt) throw bad()
-    return { task: 'create', prompt }
+    return { task: 'create', prompt, ...lang }
   }
   if (body.task === 'edit') {
     const spec = parseSpec(body.spec)
     if (!prompt || !spec.ok) throw bad()
-    return { task: 'edit', prompt, spec: spec.spec }
+    return { task: 'edit', prompt, spec: spec.spec, ...lang }
   }
   if (body.task === 'sketch') {
     const image = body.imageBase64
@@ -45,7 +47,7 @@ export function parseRequest(input: unknown): GenerateRequest {
     if (!image.startsWith('/9j/') || image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) throw bad()
     const bytes = (image.length / 4) * 3 - (image.endsWith('==') ? 2 : image.endsWith('=') ? 1 : 0)
     if (bytes > MAX_IMAGE_BYTES) throw tooLarge()
-    return { task: 'sketch', ...(prompt ? { prompt } : {}), imageBase64: image, mimeType: 'image/jpeg' }
+    return { task: 'sketch', ...(prompt ? { prompt } : {}), imageBase64: image, mimeType: 'image/jpeg', ...lang }
   }
   throw bad()
 }

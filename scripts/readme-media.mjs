@@ -9,7 +9,7 @@ import { preview } from 'vite'
 
 const OUT = 'docs/media'
 const URL = 'http://localhost:4318/'
-const GRADES = [['Fizik', 55, 68], ['Kimya', 80, 74], ['Tarih', 40, 52], ['Biyoloji', 90, 85]]
+const GRADES = [['Physics', 55, 68], ['Chemistry', 80, 74], ['History', 40, 52], ['Biology', 90, 85]]
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
 const FONTS = [['Display', 'bricolage-grotesque', 'latin'], ['Display', 'bricolage-grotesque', 'latin-ext'], ['Body', 'schibsted-grotesk', 'latin'], ['Mono', 'martian-mono', 'latin']]
@@ -77,37 +77,37 @@ async function stills() {
   const fromTemplate = async (name) => {
     await page.goto(`${URL}#/templates`)
     await page.getByRole('button', { name }).click()
-    await button('Kaydet ve kullan').click()
+    await button('Save and use').click()
   }
   await page.goto(URL)
-  await page.getByRole('button', { name: /^Tümü/ }).click()
+  await page.getByRole('button', { name: /^All/ }).click()
   await shot('templates')
 
-  await fromTemplate(/^Maç skoru/)
-  for (const name of ['Ev sahibi +1', 'Ev sahibi +1', 'Ev sahibi +1', 'Konuk +1']) await button(name).click()
+  await fromTemplate(/^Match score/)
+  for (const name of ['Home +1', 'Home +1', 'Home +1', 'Away +1']) await button(name).click()
   await page.evaluate(() => document.activeElement?.blur())
   await shot('score')
 
-  await fromTemplate(/^Ders notları/)
-  await button('Yeni kayıt').waitFor()
+  await fromTemplate(/^Course grades/)
+  await button('New record').waitFor()
   await seed(page)
   await page.reload()
-  await page.getByText('Fizik').first().waitFor()
+  await page.getByText('Physics').first().waitFor()
   await shot('tool')
 
-  await button('Dene').click()
-  await page.getByLabel('Geçme notu değeri').fill('70')
-  await button('Değişikliği incele').click()
+  await button('Try').click()
+  await page.getByLabel('Pass mark value').fill('70')
+  await button('Review the change').click()
   await shot('preview')
-  await button('Vazgeç').click()
+  await button('Cancel').click()
 
-  await button('Hedef bul').nth(2).click()
+  await button('Goal seek').nth(2).click()
   await shot('goal')
-  await button('Kapat').click()
+  await button('Close').click()
 
-  await button('Araç menüsü').click()
-  await button('Örnekle öğret').click()
-  for (const [name, value] of [['Vize', '80'], ['Final', '80'], ['Beklenen sonuç', '80']]) await page.getByLabel(`1. örnek ${name}`).fill(value)
+  await button('Tool menu').click()
+  await button('Teach by example').click()
+  for (const [name, value] of [['Midterm', '80'], ['Final', '80'], ['Expected result', '80']]) await page.getByLabel(`Example 1 ${name}`).fill(value)
   await page.evaluate(() => document.activeElement?.blur())
   await shot('teach')
   await page.context().close()
@@ -118,7 +118,7 @@ async function film() {
   await page.goto(`${URL}stage`)
   const app = page.frameLocator('iframe')
   const button = (name) => app.getByRole('button', { name })
-  await button(/^Tümü/).waitFor()
+  await button(/^All/).waitFor()
   await page.evaluate(() => document.fonts.ready)
   await wait(400)
 
@@ -149,25 +149,25 @@ async function film() {
   })()
 
   await wait(1300)
-  await tap(button(/^Tümü/))
-  await tap(button(/^Ders notları/))
+  await tap(button(/^All/))
+  await tap(button(/^Course grades/))
   await wait(900)
-  await tap(button('Kaydet ve kullan'))
+  await tap(button('Save and use'))
 
   await say('2 / 4', 'Use it right away', 'It stores records and calculates results on its own.')
-  await tap(button('Yeni kayıt'))
-  for (const [i, value] of ['Matematik', '72', '81'].entries()) {
+  await tap(button('New record'))
+  for (const [i, value] of ['Maths', '72', '81'].entries()) {
     await app.getByRole('dialog').locator('input').nth(i).pressSequentially(value, { delay: 60 })
   }
-  await tap(app.getByRole('button', { name: 'Kaydet', exact: true }))
+  await tap(app.getByRole('button', { name: 'Save', exact: true }))
   const frame = page.frame('app')
   await seed(frame)
   await frame.evaluate(() => location.reload())
-  await app.getByText('Fizik').first().waitFor()
+  await app.getByText('Physics').first().waitFor()
   await wait(1500)
 
   await say('3 / 4', 'Ask “what if?”', 'Move the pass mark and watch every result react. Nothing is saved yet.')
-  await tap(button('Dene'))
+  await tap(button(/^Try$/))
   const slider = app.locator('input[type=range]').last()
   await slider.focus()
   for (let i = 0; i < 14; i++) {
@@ -177,9 +177,9 @@ async function film() {
   await wait(1200)
 
   await say('4 / 4', 'See it before it happens', 'Every change shows its effect first, and can be undone.')
-  await tap(button('Değişikliği incele'))
+  await tap(button('Review the change'))
   await wait(1900)
-  await tap(button('Uygula'))
+  await tap(button('Apply'))
   await wait(2000)
   rolling = false
   await camera

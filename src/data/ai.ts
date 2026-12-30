@@ -1,22 +1,23 @@
-// Client side of forge-generate. Errors carry a Turkish message ready to show.
+// Client side of forge-generate. Errors carry a message ready to show.
 import { FunctionsFetchError, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js'
 import { checkEdit, parseSpec } from '../core/spec'
 import type { Generate, GenerateRequest, GenerateResult } from './ai-types'
+import { lang, t } from '../core/i18n'
 
 export const TIMEOUT_MS = { text: 25_000, image: 40_000 }
 
 const MESSAGES = {
-  unauthenticated: 'Üretim için giriş yapman gerekiyor.',
-  rate_limited: 'Çok hızlı gittin. Bir dakikada en fazla 4 üretim yapılabilir.',
-  quota: 'Ücretsiz yapay zekâ kotası doldu. Daha sonra dene veya aracı elle oluştur.',
-  network: 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.',
-  not_configured: 'Yapay zekâ henüz yapılandırılmamış.',
-  timeout: 'Yanıt zamanında gelmedi. Tekrar dene.',
-  too_large: 'İstek çok büyük. Metni kısalt veya daha küçük bir görsel seç.',
-  invalid_request: 'İstek geçersiz. Metni veya görseli kontrol et.',
-  invalid_output: 'Yapay zekâ geçerli bir araç üretemedi. İsteğini biraz daha açık yaz.',
-  model_failed: 'Yapay zekâ şu an yanıt veremiyor. Biraz sonra tekrar dene.',
-  internal: 'Sunucuda bir hata oluştu. Tekrar dene.',
+  unauthenticated: t('Üretim için giriş yapman gerekiyor.', 'Sign in to generate tools.'),
+  rate_limited: t('Çok hızlı gittin. Bir dakikada en fazla 4 üretim yapılabilir.', 'Too fast. You can generate up to 4 times a minute.'),
+  quota: t('Ücretsiz yapay zekâ kotası doldu. Daha sonra dene veya aracı elle oluştur.', 'The free AI quota is used up. Try later or build the tool by hand.'),
+  network: t('Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.', 'The server could not be reached. Check your internet connection.'),
+  not_configured: t('Yapay zekâ henüz yapılandırılmamış.', 'AI is not configured yet.'),
+  timeout: t('Yanıt zamanında gelmedi. Tekrar dene.', 'The answer did not arrive in time. Try again.'),
+  too_large: t('İstek çok büyük. Metni kısalt veya daha küçük bir görsel seç.', 'The request is too large. Shorten the text or choose a smaller image.'),
+  invalid_request: t('İstek geçersiz. Metni veya görseli kontrol et.', 'The request is not valid. Check the text or image.'),
+  invalid_output: t('Yapay zekâ geçerli bir araç üretemedi. İsteğini biraz daha açık yaz.', 'The AI could not make a valid tool. Describe it a little more clearly.'),
+  model_failed: t('Yapay zekâ şu an yanıt veremiyor. Biraz sonra tekrar dene.', 'The AI cannot answer right now. Try again shortly.'),
+  internal: t('Sunucuda bir hata oluştu. Tekrar dene.', 'The server had an error. Try again.'),
 }
 export type AiErrorCode = keyof typeof MESSAGES
 
@@ -60,7 +61,7 @@ export function createGenerate(client: SupabaseClient): Generate {
 
     const timeout = AbortSignal.timeout(request.task === 'sketch' ? TIMEOUT_MS.image : TIMEOUT_MS.text)
     const { data, error } = await client.functions.invoke('forge-generate', {
-      body: request,
+      body: lang === 'en' ? { ...request, lang } : request,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
     signal?.throwIfAborted() // cancelled by the caller: surface as AbortError, not as a failure

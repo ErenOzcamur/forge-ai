@@ -1,12 +1,13 @@
 // AppSpec v1: the only thing a model may produce. Shared by the app and forge-generate.
 import { z } from 'zod'
 import { compile } from './formula'
+import { t } from './i18n'
 
 export const RESERVED = ['constructor', 'prototype', 'min', 'max', 'round', 'abs', 'floor', 'ceil']
 const id = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/)
-  .refine((value) => !RESERVED.includes(value), 'ayrılmış kimlik')
+  .refine((value) => !RESERVED.includes(value), t('ayrılmış kimlik', 'reserved id'))
 const label = z.string().trim().min(1).max(36)
 
 const field = z.strictObject({
@@ -45,7 +46,7 @@ function crossCheck(spec: AppSpec): string[] {
   const errors: string[] = []
   const seen = new Set<string>()
   for (const item of [...spec.fields, ...spec.params, ...spec.computed, ...spec.summaries, ...spec.actions]) {
-    if (seen.has(item.id)) errors.push(`Tekrarlanan kimlik: ${item.id}`)
+    if (seen.has(item.id)) errors.push(t(`Tekrarlanan kimlik: ${item.id}`, `Duplicate id: ${item.id}`))
     seen.add(item.id)
   }
   const numeric = new Set(spec.fields.filter((f) => f.type === 'number').map((f) => f.id))
@@ -54,14 +55,14 @@ function crossCheck(spec: AppSpec): string[] {
   }
 
   for (const p of spec.params) {
-    if (p.value < p.min || p.value > p.max) errors.push(`${p.label}: değer aralık dışında`)
+    if (p.value < p.min || p.value > p.max) errors.push(t(`${p.label}: değer aralık dışında`, `${p.label}: value is out of range`))
   }
 
   const readable = new Set([...numeric, ...spec.params.map((p) => p.id)])
   const checkFormula = (source: string, where: string) => {
     try {
       for (const ref of compile(source).refs) {
-        if (!readable.has(ref)) errors.push(`${where}: bilinmeyen veya sayısal olmayan alan "${ref}"`)
+        if (!readable.has(ref)) errors.push(t(`${where}: bilinmeyen veya sayısal olmayan alan "${ref}"`, `${where}: unknown or non-numeric field "${ref}"`))
       }
     } catch (error) {
       errors.push(`${where}: ${(error as Error).message}`)
@@ -74,11 +75,11 @@ function crossCheck(spec: AppSpec): string[] {
   }
   for (const rule of spec.rules) checkFormula(rule.when, rule.label)
   for (const s of spec.summaries) {
-    if (!readable.has(s.of)) errors.push(`${s.label}: özetlenecek sayısal alan yok`)
+    if (!readable.has(s.of)) errors.push(t(`${s.label}: özetlenecek sayısal alan yok`, `${s.label}: no number field to summarise`))
   }
   for (const action of spec.actions) {
     for (const s of action.steps) {
-      if (!numeric.has(s.field)) errors.push(`${action.label}: sayısal alan yok "${s.field}"`)
+      if (!numeric.has(s.field)) errors.push(t(`${action.label}: sayısal alan yok "${s.field}"`, `${action.label}: no number field "${s.field}"`))
     }
   }
   return errors
@@ -97,10 +98,10 @@ export function parseSpec(input: unknown): SpecResult {
 export function checkEdit(before: AppSpec, after: AppSpec): string[] {
   const errors = before.fields.flatMap((old) => {
     const next = after.fields.find((f) => f.id === old.id)
-    if (!next) return [`"${old.label}" alanı silinemez, yalnız gizlenebilir`]
-    return next.type === old.type ? [] : [`"${old.label}" alanının türü değiştirilemez`]
+    if (!next) return [t(`"${old.label}" alanı silinemez, yalnız gizlenebilir`, `The field "${old.label}" cannot be deleted, only hidden`)]
+    return next.type === old.type ? [] : [t(`"${old.label}" alanının türü değiştirilemez`, `The type of the field "${old.label}" cannot change`)]
   })
-  return before.mode === after.mode ? errors : [...errors, 'Aracın türü değiştirilemez']
+  return before.mode === after.mode ? errors : [...errors, t('Aracın türü değiştirilemez', 'The kind of tool cannot change')]
 }
 
 /** An older definition that is safe to re-apply: fields added since then stay, hidden. */

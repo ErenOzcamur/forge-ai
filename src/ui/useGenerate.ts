@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Generate, GenerateRequest, GenerateResult } from '../data/ai-types'
 import { message } from './kit'
+import { t } from '../core/i18n'
 
-export const AI_MISSING = 'Yapay zekâ bu sürümde yapılandırılmamış. Kayıtlı araçlar ve elle oluşturma çalışır.'
+export const AI_MISSING = t('Yapay zekâ bu sürümde yapılandırılmamış. Kayıtlı araçlar ve elle oluşturma çalışır.', 'AI is not configured in this version. Saved tools and building by hand still work.')
 
 /** One request at a time. A cancelled or superseded answer is never applied. */
 export function useGenerate(generate: Generate | null) {
@@ -28,7 +29,7 @@ export function useGenerate(generate: Generate | null) {
     const controller = new AbortController()
     current.current = controller
     setError(null)
-    setBusy(request.task === 'sketch' ? 'Çizim gönderildi, yanıt bekleniyor' : 'İstek gönderildi, yanıt bekleniyor')
+    setBusy(request.task === 'sketch' ? t('Çizim gönderildi, yanıt bekleniyor', 'Sketch sent, waiting for an answer') : t('İstek gönderildi, yanıt bekleniyor', 'Request sent, waiting for an answer'))
     try {
       const result = await generate(request, controller.signal)
       return current.current === controller ? result : null

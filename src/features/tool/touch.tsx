@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { dependents, findPart, listParts, partPrompt, removePart, renamePart, toggleHidden, validateEdit, type Part, type PartInfo, type PartKind } from '../../core/parts'
+import { dependents, describePart, findPart, listParts, partPrompt, removePart, renamePart, toggleHidden, validateEdit, type Part, type PartInfo, type PartKind } from '../../core/parts'
 import type { AppSpec } from '../../core/spec'
 import { Icon, Sheet, Waiting, type IconName } from '../../ui/kit'
+import { t } from '../../core/i18n'
 
 const LONG_PRESS_MS = 500
 const MOVE_TOLERANCE_PX = 10
@@ -87,21 +88,21 @@ interface PartsProps {
 /** Every part of the tool as a list: the same actions as a long-press, reachable by tap, keyboard and screen reader. */
 export function PartsSheet({ spec, onPick, onClose }: PartsProps) {
   return (
-    <Sheet title="Parçalar" onClose={onClose}>
+    <Sheet title={t('Parçalar', 'Parts')} onClose={onClose}>
       <div className="list">
         {listParts(spec).map((part) => (
           <button key={keyOf(part)} className="row" onClick={() => onPick({ kind: part.kind, id: part.id })}>
             <span className="glyph"><Icon name={iconOf(spec, part)} size={18} /></span>
             <span className="grow">
               <span className="title">{part.label}</span>
-              <span className="sub">{part.kindName} · {part.detail}</span>
+              <span className="sub">{part.kindName} · {describePart(spec, part)}</span>
             </span>
-            {part.hidden && <span className="tag">gizli</span>}
+            {part.hidden && <span className="tag">{t('gizli', 'hidden')}</span>}
             <Icon name="chevron" size={18} />
           </button>
         ))}
       </div>
-      <p className="hint">Araçta bir parçaya basılı tutmak da aynı menüyü açar.</p>
+      <p className="hint">{t('Araçta bir parçaya basılı tutmak da aynı menüyü açar.', 'Holding a part in the tool opens the same menu.')}</p>
     </Sheet>
   )
 }
@@ -126,7 +127,7 @@ export function PartSheet({ spec, part, busy, notice, onReview, onAsk, onCancel,
   const [request, setRequest] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [hasAsked, setHasAsked] = useState(false)
-  if (!info) return <Sheet title="Parça" onClose={onClose}><p className="muted">Bu parça artık araçta yok.</p></Sheet>
+  if (!info) return <Sheet title={t('Parça', 'Part')} onClose={onClose}><p className="muted">{t('Bu parça artık araçta yok.', 'This part is no longer in the tool.')}</p></Sheet>
 
   const propose = (next: AppSpec) => {
     const checked = validateEdit(spec, next)
@@ -142,32 +143,32 @@ export function PartSheet({ spec, part, busy, notice, onReview, onAsk, onCancel,
 
   return (
     <Sheet title={info.label} onClose={onClose}>
-      <p className="mono muted">{info.kindName} · {info.detail}{info.hidden && ' · gizli'}</p>
+      <p className="mono muted">{info.kindName} · {describePart(spec, info)}{info.hidden && ` · ${t('gizli', 'hidden')}`}</p>
       <form className="inline" onSubmit={(e) => { e.preventDefault(); propose(renamePart(spec, part, label.trim())) }}>
-        <label className="field grow">Ad
+        <label className="field grow">{t('Ad', 'Name')}
           <input className="input" maxLength={36} value={label} onChange={(e) => { setLabel(e.target.value); setProblem(null) }} />
         </label>
-        <button className="btn" disabled={!label.trim() || label.trim() === info.label}>Adı değiştir</button>
+        <button className="btn" disabled={!label.trim() || label.trim() === info.label}>{t('Adı değiştir', 'Rename')}</button>
       </form>
       {part.kind === 'field' && (
-        <button className="btn" onClick={() => propose(toggleHidden(spec, part.id))}>{info.hidden ? 'Alanı göster' : 'Alanı gizle'}</button>
+        <button className="btn" onClick={() => propose(toggleHidden(spec, part.id))}>{info.hidden ? t('Alanı göster', 'Show field') : t('Alanı gizle', 'Hide field')}</button>
       )}
       {problem && <p className="error" role="alert">{problem}</p>}
 
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void send() }}>
-        <label className="field">Bu parçada ne değişsin?
+        <label className="field">{t('Bu parçada ne değişsin?', 'What should change in this part?')}
           <textarea className="input" rows={2} maxLength={MAX_REQUEST} value={request} readOnly={Boolean(busy)} onChange={(e) => setRequest(e.target.value)} />
         </label>
         {busy && <Waiting text={busy} />}
         {busy
-          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>İptal</button>
-          : <button key="send" className="btn primary" disabled={!request.trim()}><Icon name="send" size={18} />Yapay zekâya gönder</button>}
+          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>{t('İptal', 'Cancel')}</button>
+          : <button key="send" className="btn primary" disabled={!request.trim()}><Icon name="send" size={18} />{t('Yapay zekâya gönder', 'Send to AI')}</button>}
       </form>
       {hasAsked && notice && <p className="card" role="alert">{notice}</p>}
 
       {REMOVABLE.includes(part.kind) && (blockers.length > 0
-        ? <p className="hint">Kaldırılamaz: {blockers.join(', ')} buna bağlı.</p>
-        : <button className="btn ghost danger" onClick={() => propose(removePart(spec, part))}><Icon name="trash" size={18} />Kaldır</button>)}
+        ? <p className="hint">{t(`Kaldırılamaz: ${blockers.join(', ')} buna bağlı.`, `Cannot be removed: ${blockers.join(', ')} ${blockers.length === 1 ? 'depends' : 'depend'} on it.`)}</p>
+        : <button className="btn ghost danger" onClick={() => propose(removePart(spec, part))}><Icon name="trash" size={18} />{t('Kaldır', 'Remove')}</button>)}
     </Sheet>
   )
 }

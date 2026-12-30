@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../ui/kit'
+import { t } from '../core/i18n'
 
 export type WayId = 'describe' | 'sketch' | 'manual'
 
@@ -16,7 +17,7 @@ interface Way {
 // Each drawing is the screen the way leads to, at thumbnail size.
 const WAYS: Way[] = [
   {
-    id: 'describe', name: 'Anlatarak kur', title: 'Anlat', sub: 'Yaz ya da söyle', usesAi: true,
+    id: 'describe', name: t('Anlatarak kur', 'Build by describing'), title: t('Anlat', 'Describe'), sub: t('Yaz ya da söyle', 'Type or say it'), usesAi: true,
     art: (
       <>
         <rect x="1" y="9" width="78" height="22" rx="8" />
@@ -28,7 +29,7 @@ const WAYS: Way[] = [
     ),
   },
   {
-    id: 'sketch', name: 'Çizimden kur', title: 'Çiz', sub: 'Kâğıttan fotoğrafla', usesAi: true,
+    id: 'sketch', name: t('Çizimden kur', 'Build from a sketch'), title: t('Çiz', 'Sketch'), sub: t('Kâğıttan fotoğrafla', 'Photograph paper'), usesAi: true,
     art: (
       <>
         <path d="M3 11V4h7M77 11V4h-7M3 29v7h7M77 29v7h-7" />
@@ -41,7 +42,7 @@ const WAYS: Way[] = [
     ),
   },
   {
-    id: 'manual', name: 'Elle kur', title: 'Elle kur', sub: 'Alanları kendin diz', usesAi: false,
+    id: 'manual', name: t('Elle kur', 'Build by hand'), title: t('Elle kur', 'By hand'), sub: t('Alanları kendin diz', 'Arrange the fields'), usesAi: false,
     art: (
       <>
         <rect x="1" y="3" width="78" height="9" rx="3" />
@@ -63,14 +64,14 @@ interface WaysProps {
 /** The three ways to build a tool, side by side. */
 export function Ways({ onPick, hasAi = true }: WaysProps) {
   return (
-    <div className="rack" role={onPick ? 'group' : 'list'} aria-label="Kurma yolları">
+    <div className="rack" role={onPick ? 'group' : 'list'} aria-label={t('Kurma yolları', 'Ways to build')}>
       {WAYS.map((way) => {
         const body = (
           <>
             <svg className="art" viewBox="0 0 80 40" preserveAspectRatio="xMinYMid meet" aria-hidden="true">{way.art}</svg>
             <b>{way.title}</b>
             <span>{way.sub}</span>
-            {way.usesAi && !hasAi && <span className="tag">kapalı</span>}
+            {way.usesAi && !hasAi && <span className="tag">{t('kapalı', 'off')}</span>}
           </>
         )
         return onPick
@@ -90,18 +91,18 @@ interface Capability {
 
 // Only what a saved tool really does, and where to find it.
 const CAPABILITIES: Capability[] = [
-  { icon: 'text', title: 'Yazarak değiştir', where: 'aracın altındaki kutu',
-    body: 'Ne değişsin, yaz; yapay zekâ değişikliği hazırlar. Uygulamadan önce kaç kaydın korunduğunu, kaç sonucun değiştiğini görürsün.' },
-  { icon: 'history', title: 'Sürümler', where: 'üst çubuk',
-    body: 'Her değişiklik yeni bir sürüm olur. Son değişikliği geri alır, eski bir sürüme dönersin.' },
-  { icon: 'sliders', title: 'Dene', where: 'ayarı olan araçlarda',
-    body: 'Bir ayarı kaydır; kaç sonucun değişeceğini uygulamadan gör.' },
-  { icon: 'target', title: 'Hedef bul', where: 'kuralı olan araçlarda',
-    body: 'Bir kaydın istediğin sonuca ulaşması için gereken en düşük değeri hesaplar. Kayda bir şey yazmaz.' },
-  { icon: 'formula', title: 'Örnekle öğret', where: 'araç menüsü',
-    body: 'İki sayı alanı seç, birkaç örnek için beklediğin sonucu yaz. Ağırlıklar bu cihazda, yapay zekâ olmadan bulunur.' },
-  { icon: 'press', title: 'Parça düzenleme', where: 'parçaya basılı tut',
-    body: 'Bir alana, hesaba ya da etikete basılı tut: yalnız o parçanın adını değiştir, alanı gizle, hesabı ya da kuralı kaldır.' },
+  { icon: 'text', title: t('Yazarak değiştir', 'Change it by typing'), where: t('aracın altındaki kutu', 'box under the tool'),
+    body: t('Ne değişsin, yaz; yapay zekâ değişikliği hazırlar. Uygulamadan önce kaç kaydın korunduğunu, kaç sonucun değiştiğini görürsün.', 'Say what should change and the AI prepares it. Before applying, you see how many records are kept and how many results change.') },
+  { icon: 'history', title: t('Sürümler', 'Versions'), where: t('üst çubuk', 'top bar'),
+    body: t('Her değişiklik yeni bir sürüm olur. Son değişikliği geri alır, eski bir sürüme dönersin.', 'Every change becomes a new version. Undo the last one, or go back to an older version.') },
+  { icon: 'sliders', title: t('Dene', 'Try'), where: t('ayarı olan araçlarda', 'tools with settings'),
+    body: t('Bir ayarı kaydır; kaç sonucun değişeceğini uygulamadan gör.', 'Slide a setting and see how many results would change, without applying it.') },
+  { icon: 'target', title: t('Hedef bul', 'Goal seek'), where: t('kuralı olan araçlarda', 'tools with rules'),
+    body: t('Bir kaydın istediğin sonuca ulaşması için gereken en düşük değeri hesaplar. Kayda bir şey yazmaz.', 'Finds the lowest value a record needs to reach the result you want. Writes nothing to the record.') },
+  { icon: 'formula', title: t('Örnekle öğret', 'Teach by example'), where: t('araç menüsü', 'tool menu'),
+    body: t('İki sayı alanı seç, birkaç örnek için beklediğin sonucu yaz. Ağırlıklar bu cihazda, yapay zekâ olmadan bulunur.', 'Pick two number fields and type the results you expect for a few examples. The weights are found on this device, without AI.') },
+  { icon: 'press', title: t('Parça düzenleme', 'Edit one part'), where: t('parçaya basılı tut', 'hold the part'),
+    body: t('Bir alana, hesaba ya da etikete basılı tut: yalnız o parçanın adını değiştir, alanı gizle, hesabı ya da kuralı kaldır.', 'Hold a field, a calculation or a label to rename just that part, hide the field, or remove the calculation or rule.') },
 ]
 
 /** What every saved tool can do. Words only: these live inside a tool, not here. */

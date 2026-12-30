@@ -1,8 +1,9 @@
 // Storage contract. LocalRepo (this device) and the Supabase repo both satisfy it.
 import { checkEdit, parseSpec, type AppSpec } from '../core/spec'
 import type { RecordData, Row } from '../core/engine'
+import { t } from '../core/i18n'
 
-export const UNREACHABLE = 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'
+export const UNREACHABLE = t('Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.', 'The server could not be reached. Check your internet connection.')
 
 export type Source = 'text' | 'sketch' | 'manual' | 'restore'
 
@@ -38,7 +39,7 @@ export interface Repo {
 
 export class ConflictError extends Error {
   constructor() {
-    super('Bu araç başka bir yerde değişti. Yenileyip tekrar dene.')
+    super(t('Bu araç başka bir yerde değişti. Yenileyip tekrar dene.', 'This tool was changed somewhere else. Reload and try again.'))
   }
 }
 
@@ -74,7 +75,7 @@ export function createLocalRepo(storage: KeyValue): Repo {
       return JSON.parse(text) as Db
     } catch {
       // Refuse to continue: writing now would replace the damaged data with nothing.
-      throw new Error('Cihazdaki kayıt dosyası okunamadı')
+      throw new Error(t('Cihazdaki kayıt dosyası okunamadı', 'The saved data on this device could not be read'))
     }
   }
   // getItem must already see the new value when setItem returns; the await is only for durability.
@@ -89,7 +90,7 @@ export function createLocalRepo(storage: KeyValue): Repo {
   }
   const must = (db: Db, id: string): Stored => {
     const stored = db[id]
-    if (!stored) throw new Error('Araç bulunamadı')
+    if (!stored) throw new Error(t('Araç bulunamadı', 'Tool not found'))
     return stored
   }
   const update = async (id: string, change: (stored: Stored) => Partial<Stored>): Promise<Stored> => {

@@ -6,6 +6,7 @@
     "./prompt": "./prompt.ts",
     "../../../src/core/spec": "../../../src/core/spec.ts",
     "../../../src/core/formula": "../../../src/core/formula.ts",
+    "../../../src/core/i18n": "../../../src/core/i18n.ts",
     "../../../src/data/ai-types": "../../../src/data/ai-types.ts"
   }
 }

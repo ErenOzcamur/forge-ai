@@ -4,19 +4,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DOLABIM_REF="azvtqmhuyyycrqusedvo"
+# Refs of other projects this script must never touch, one per line.
+BLOCKED_REFS="$HOME/.forge-keys/blocked-refs"
 
 read -rp "Project ref (Settings > General): " ref
-[[ "$ref" =~ ^[a-z]{20}$ ]] || { echo "Ref 20 küçük harf olmalı."; exit 1; }
-[[ "$ref" != "$DOLABIM_REF" ]] || { echo "Bu Dolabım projesi. Durduruldu."; exit 1; }
+[[ "$ref" =~ ^[a-z]{20}$ ]] || { echo "The ref must be 20 lowercase letters."; exit 1; }
+if [[ -f "$BLOCKED_REFS" ]] && grep -qxF "$ref" "$BLOCKED_REFS"; then echo "This ref belongs to another project. Stopped."; exit 1; fi
 read -rp "Publishable key (sb_publishable_...): " publishable
-[[ "$publishable" == sb_publishable_* ]] || { echo "Publishable key 'sb_publishable_' ile başlamalı. Secret key girme."; exit 1; }
-read -rsp "Gemini API key (yazarken görünmez): " gemini
+[[ "$publishable" == sb_publishable_* ]] || { echo "The publishable key starts with 'sb_publishable_'. Do not enter a secret key."; exit 1; }
+read -rsp "Gemini API key (hidden while typing): " gemini
 echo
-[[ -n "$gemini" ]] || { echo "Gemini anahtarı boş."; exit 1; }
+[[ -n "$gemini" ]] || { echo "The Gemini key is empty."; exit 1; }
 
 if ! supabase projects list 2>/dev/null | grep -q "$ref"; then
-  echo "CLI bu projeyi görmüyor. Projenin sahibi olan hesapla giriş yap."
+  echo "The CLI cannot see this project. Sign in with the account that owns it."
   supabase login
 fi
 
@@ -38,8 +39,8 @@ cp android/app/build/outputs/apk/release/app-release.apk "$HOME/Desktop/Forge/Fo
 
 cat <<EOF
 
-Hazır: $HOME/Desktop/Forge/Forge.apk
-Panelde elle yapılacaklar (https://supabase.com/dashboard/project/$ref/auth/providers):
-  1. Email: "Confirm email" kapalı.
-  2. Demo hesabını açtıktan sonra "Allow new users to sign up" kapalı.
+Ready: $HOME/Desktop/Forge/Forge.apk
+To do by hand in the dashboard (https://supabase.com/dashboard/project/$ref/auth/providers):
+  1. Email: turn "Confirm email" off.
+  2. After creating your account, turn "Allow new users to sign up" off.
 EOF

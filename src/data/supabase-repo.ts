@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { parseSpec, type AppSpec } from '../core/spec'
 import type { RecordData, Row } from '../core/engine'
 import { assertSpec, ConflictError, UNREACHABLE, type Repo, type Source, type Tool, type Version } from './repo'
+import { t } from '../core/i18n'
 
 // PostgREST caps a response (1000 rows by default), so long lists are read in pages.
 const PAGE = 500
@@ -18,11 +19,11 @@ export function toRepoError(error: DbError): Error {
   const message = error.message ?? ''
   if (code === 'PT409') return new ConflictError()
   const text =
-    code === 'P0002' || code === '23503' ? 'Araç bulunamadı'
-    : code === '42501' || code.startsWith('PGRST3') ? 'Oturumun doğrulanamadı. Yeniden giriş yap.'
-    : code === '23514' ? 'Veri sunucu sınırlarını aşıyor veya geçersiz'
+    code === 'P0002' || code === '23503' ? t('Araç bulunamadı', 'Tool not found')
+    : code === '42501' || code.startsWith('PGRST3') ? t('Oturumun doğrulanamadı. Yeniden giriş yap.', 'Your session could not be verified. Sign in again.')
+    : code === '23514' ? t('Veri sunucu sınırlarını aşıyor veya geçersiz', 'The data exceeds the server limits or is not valid')
     : /fetch|network|load failed/i.test(message) ? UNREACHABLE
-    : `Sunucu hatası${code ? ` (${code})` : ''}. Tekrar dene.`
+    : `${t('Sunucu hatası', 'Server error')}${code ? ` (${code})` : ''}. ${t('Tekrar dene.', 'Try again.')}`
   return new Error(text, { cause: error })
 }
 
@@ -42,7 +43,7 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data
 
 function readSpec(input: unknown): AppSpec {
   const parsed = parseSpec(input)
-  if (!parsed.ok) throw new Error('Sunucudaki araç tanımı geçersiz', { cause: parsed.errors })
+  if (!parsed.ok) throw new Error(t('Sunucudaki araç tanımı geçersiz', 'The tool definition on the server is not valid'), { cause: parsed.errors })
   return parsed.spec
 }
 
@@ -71,7 +72,7 @@ export function createSupabaseRepo(client: SupabaseClient): Repo {
   }
   const mustGet = async (id: string): Promise<Tool> => {
     const tool = await getTool(id)
-    if (!tool) throw new Error('Araç bulunamadı')
+    if (!tool) throw new Error(t('Araç bulunamadı', 'Tool not found'))
     return tool
   }
 

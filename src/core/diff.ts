@@ -1,17 +1,21 @@
 // What an edit would change, computed on the device from the user's real records.
 import { evaluateRecord, type Row } from './engine'
-import { listParts, type PartKind } from './parts'
+import { listParts, readable, type PartKind } from './parts'
 import type { AppSpec } from './spec'
+import { t } from './i18n'
 
-const THEME = { paper: 'Kâğıt', midnight: 'Gece' }
-const TONE = { good: 'olumlu', warn: 'uyarı', bad: 'olumsuz' }
+/** The words that mark an added or removed part in a line; the preview reads them back. */
+export const ADDED = t('eklendi', 'added')
+export const REMOVED = t('kaldırıldı', 'removed')
+const THEME = { paper: t('Kâğıt', 'Paper'), midnight: t('Gece', 'Night') }
+const TONE = { good: t('olumlu', 'positive'), warn: t('uyarı', 'warning'), bad: t('olumsuz', 'negative') }
 
 // The first matching rule wins, so their order is part of the behaviour.
 function ruleOrder(before: AppSpec, after: AppSpec): string[] {
   const shared = (spec: AppSpec, other: AppSpec) =>
     spec.rules.map((r) => r.label).filter((label) => other.rules.some((o) => o.label === label))
   const next = shared(after, before)
-  return shared(before, after).join() === next.join() ? [] : [`Kural sırası: ${next.join(' → ')}`]
+  return shared(before, after).join() === next.join() ? [] : [`${t('Kural sırası', 'Rule order')}: ${next.join(' → ')}`]
 }
 
 function listChanges<T>(kind: string, before: T[], after: T[], key: (i: T) => string, name: (i: T) => string, text: (i: T) => string, raw: (i: T) => string = text): string[] {
@@ -20,8 +24,8 @@ function listChanges<T>(kind: string, before: T[], after: T[], key: (i: T) => st
   return [...new Set([...a.keys(), ...b.keys()])].flatMap((k) => {
     const x = a.get(k)
     const y = b.get(k)
-    if (!x) return [`${kind} eklendi: ${name(y!)} (${text(y!)})`]
-    if (!y) return [`${kind} kaldırıldı: ${name(x)}`]
+    if (!x) return [`${kind} ${ADDED}: ${name(y!)} (${text(y!)})`]
+    if (!y) return [`${kind} ${REMOVED}: ${name(x)}`]
     const renamed = name(x) === name(y) ? name(y) : `${name(x)} → ${name(y)}`
     // Compared as stored: two different formulas can read the same when two fields share a name.
     return name(x) === name(y) && raw(x) === raw(y) ? [] : [`${kind} ${renamed}: ${text(x)} → ${text(y)}`]
@@ -37,17 +41,9 @@ export function lostResults(before: AppSpec, after: AppSpec, rows: readonly Row[
   }).length
 }
 
-const SIGNS: Record<string, string> = { '>=': '≥', '<=': '≤', '!=': '≠', '==': '=', '*': '×', '/': '÷' }
-
-/** A formula as a person reads it: names instead of ids, maths signs instead of code. */
-function readable(spec: AppSpec, source: string): string {
-  const names = new Map([...spec.fields, ...spec.params, ...spec.computed].map((x) => [x.id, x.label]))
-  return source.replace(/>=|<=|!=|==|[*/]|[a-z_][a-z0-9_]*/gi, (token) => SIGNS[token] ?? names.get(token) ?? token)
-}
-
 export function diffSpecs(before: AppSpec, after: AppSpec, rows: readonly Row[]) {
   const range = (f: AppSpec['fields'][number]) =>
-    `${f.min ?? ''}–${f.max ?? ''}${f.hidden ? ', gizli' : ''}${f.required ? ', zorunlu' : ''}`
+    `${f.min ?? ''}–${f.max ?? ''}${f.hidden ? `, ${t('gizli', 'hidden')}` : ''}${f.required ? `, ${t('zorunlu', 'required')}` : ''}`
   const byId = (i: { id: string }) => i.id
   const byLabel = (i: { label: string }) => i.label
   const parts = new Map([before, after].map((spec) => [spec, listParts(spec)]))
@@ -55,20 +51,20 @@ export function diffSpecs(before: AppSpec, after: AppSpec, rows: readonly Row[])
   // Which side a part belongs to decides which names its formula is read with.
   const side = <T>(list: readonly T[], item: T) => (list.includes(item) ? before : after)
   const lines = [
-    ...(before.title === after.title ? [] : [`Ad: ${before.title} → ${after.title}`]),
-    ...(before.theme === after.theme ? [] : [`Tema: ${THEME[before.theme]} → ${THEME[after.theme]}`]),
-    ...listChanges('Alan', before.fields, after.fields, byId, byLabel, range),
-    ...listChanges('Ayar', before.params, after.params, byId, byLabel, (p) => String(p.value)),
-    ...listChanges('Ayar aralığı', before.params, after.params.filter((p) => before.params.some((o) => o.id === p.id)).concat(before.params.filter((o) => !after.params.some((p) => p.id === o.id))), byId, byLabel, (p) => `${p.min}–${p.max}`),
-    ...listChanges('Hesap', before.computed, after.computed, byId, byLabel, (c) => readable(side(before.computed, c), c.formula), (c) => c.formula),
-    ...listChanges('Kural', before.rules, after.rules, byLabel, byLabel, (r) => readable(side(before.rules, r), r.when), (r) => r.when),
+    ...(before.title === after.title ? [] : [`${t('Ad', 'Name')}: ${before.title} → ${after.title}`]),
+    ...(before.theme === after.theme ? [] : [`${t('Tema', 'Theme')}: ${THEME[before.theme]} → ${THEME[after.theme]}`]),
+    ...listChanges(t('Alan', 'Field'), before.fields, after.fields, byId, byLabel, range),
+    ...listChanges(t('Ayar', 'Setting'), before.params, after.params, byId, byLabel, (p) => String(p.value)),
+    ...listChanges(t('Ayar aralığı', 'Setting range'), before.params, after.params.filter((p) => before.params.some((o) => o.id === p.id)).concat(before.params.filter((o) => !after.params.some((p) => p.id === o.id))), byId, byLabel, (p) => `${p.min}–${p.max}`),
+    ...listChanges(t('Hesap', 'Calculation'), before.computed, after.computed, byId, byLabel, (c) => readable(side(before.computed, c), c.formula), (c) => c.formula),
+    ...listChanges(t('Kural', 'Rule'), before.rules, after.rules, byLabel, byLabel, (r) => readable(side(before.rules, r), r.when), (r) => r.when),
     ...after.rules.flatMap((r) => {
       const old = before.rules.find((o) => o.label === r.label)
-      return old && old.tone !== r.tone ? [`Kural ${r.label} rengi: ${TONE[old.tone]} → ${TONE[r.tone]}`] : []
+      return old && old.tone !== r.tone ? [`${t(`Kural ${r.label} rengi`, `Rule ${r.label} colour`)}: ${TONE[old.tone]} → ${TONE[r.tone]}`] : []
     }),
     ...ruleOrder(before, after),
-    ...listChanges('Özet', before.summaries, after.summaries, byId, byLabel, (x) => detail(side(before.summaries, x), 'summary', x.id), (x) => `${x.agg}(${x.of})`),
-    ...listChanges('Düğme', before.actions, after.actions, byId, byLabel, (x) => `${detail(side(before.actions, x), 'action', x.id)}${x.confirm ? ' (onaylı)' : ''}`, (x) => JSON.stringify([x.steps, x.confirm])),
+    ...listChanges(t('Özet', 'Summary'), before.summaries, after.summaries, byId, byLabel, (x) => detail(side(before.summaries, x), 'summary', x.id), (x) => `${x.agg}(${x.of})`),
+    ...listChanges(t('Düğme', 'Button'), before.actions, after.actions, byId, byLabel, (x) => `${detail(side(before.actions, x), 'action', x.id)}${x.confirm ? ` (${t('onaylı', 'asks first')})` : ''}`, (x) => JSON.stringify([x.steps, x.confirm])),
   ]
   const changedRows = rows.flatMap((row) => {
     const x = evaluateRecord(before, row.data)

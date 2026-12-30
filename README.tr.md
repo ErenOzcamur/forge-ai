@@ -26,7 +26,7 @@ Forge o aracı sen beklerken kurar. Sen kayıt eklersin, hesabı o yapar; sonra 
 
 <img src="docs/media/demo.gif" alt="Demo: şablondan not takibi kurulur, kayıt eklenir, geçme notu değiştirilir, değişiklik önizlenip uygulanır" width="100%">
 
-<p align="center"><i>Gerçek uygulamadan, örnek verilerle kaydedildi. <a href="https://erenozcamur.github.io/forge-ai/">Tarayıcı demosunda</a> şablonlar ve elle kurma var; yapay zekâ orada kapalı, verilerin tarayıcında kalır.</i></p>
+<p align="center"><i>Gerçek uygulamadan, örnek verilerle kaydedildi. Uygulama İngilizce açılır, tek dokunuşla Türkçeye geçer. <a href="https://erenozcamur.github.io/forge-ai/">Tarayıcı demosunda</a> şablonlar ve elle kurma var; yapay zekâ orada kapalı, verilerin tarayıcında kalır.</i></p>
 
 ## Çizimden çalışan araca
 
@@ -149,7 +149,7 @@ npm run apk                                # hata ayıklama APK'sı
 npm run apk:release                        # imzalı APK, kendi android/keystore.properties dosyan gerekir
 ```
 
-APK betikleri macOS, JDK 25 ve `/opt/homebrew/share/android-commandlinetools` yolunda Android SDK bekler; başka kurulumda yolları `package.json` içinde değiştir. [Maestro](https://maestro.mobile.dev) Android akışları `.maestro/` klasöründedir.
+APK betikleri macOS, JDK 25 ve `/opt/homebrew/share/android-commandlinetools` yolunda Android SDK bekler; başka kurulumda yolları `package.json` içinde değiştir. [Maestro](https://maestro.mobile.dev) Android akışları `.maestro/` klasöründedir; Türkçe arayüzü okurlar; önce dili değiştiren `0-giris.yaml` çalıştırılmalı.
 
 `node scripts/readme-media.mjs` bu sayfadaki demoyu ve ekran görüntülerini yerel kip derlemesinden sonra yeniden çeker; Chrome ve ffmpeg ister (çizim görselleri emülatörden alındı).
 
@@ -164,6 +164,7 @@ APK betikleri macOS, JDK 25 ve `/opt/homebrew/share/android-commandlinetools` yo
 | `src/data/` | Ortak bir arayüzle cihaz ve Supabase depolaması, yapay zekâ istemcisi, şablonlar |
 | `src/features/` | Ekranlar |
 | `src/ui/` | Ortak bileşenler ve stiller |
+| `src/core/i18n.ts` | İngilizce ve Türkçe: her metin iki dilde yan yana yazılır |
 | `supabase/` | Veritabanı şeması ve `forge-generate` edge function |
 | `tests/`, `.maestro/` | Birim, tarayıcı, canlı ve Android testleri |
 
@@ -171,7 +172,7 @@ APK betikleri macOS, JDK 25 ve `/opt/homebrew/share/android-commandlinetools` yo
 
 ## Durum
 
-Forge, Aralık 2026'daki canlı demo için geliştirildi. Chrome'da ve Android emülatöründe denendi, **fiziksel telefonda henüz denenmedi**. Geçenler ve açık kalanlar [test raporunda](docs/TEST-RAPORU.md).
+Forge, Aralık 2026'daki canlı demo için geliştirildi. Chrome'da ve Android emülatöründe denendi, **fiziksel telefonda henüz denenmedi**. Geçenler ve açık kalanlar [test raporunda](docs/TEST-REPORT.md) (İngilizce).
 
 Bir araçta en fazla 8 alan olur; alanlar sayı veya metindir. Oyun, mesajlaşma, ödeme, bildirim ve internetten veri çekme kapsam dışıdır; böyle bir istek gelirse Forge bunu söyler.
 

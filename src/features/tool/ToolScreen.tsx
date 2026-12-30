@@ -10,6 +10,7 @@ import { Insights } from './insights'
 import { ChangeSheet, GoalSheet, HistorySheet, Playground, RecordSheet } from './sheets'
 import { TeachSheet } from './teach'
 import { partProps, PartSheet, PartsSheet, usePartPress } from './touch'
+import { count, t } from '../../core/i18n'
 
 type Action = AppSpec['actions'][number]
 
@@ -91,9 +92,9 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   if (loading || !tool) {
     return (
       <div className="screen">
-        <header className="bar"><button className="btn ghost icon" onClick={back} aria-label="Geri"><Icon name="back" /></button></header>
-        {loading ? <p className="mono muted pulse">açılıyor</p> : <p className="error" role="alert">{error ?? 'Bu araç bulunamadı.'}</p>}
-        {!loading && error && <button className="btn" onClick={() => void load()}>Tekrar dene</button>}
+        <header className="bar"><button className="btn ghost icon" onClick={back} aria-label={t('Geri', 'Back')}><Icon name="back" /></button></header>
+        {loading ? <p className="mono muted pulse">{t('açılıyor', 'opening')}</p> : <p className="error" role="alert">{error ?? t('Bu araç bulunamadı.', 'This tool was not found.')}</p>}
+        {!loading && error && <button className="btn" onClick={() => void load()}>{t('Tekrar dene', 'Try again')}</button>}
       </div>
     )
   }
@@ -129,7 +130,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
         await repo.saveRecord(id, next)
         setError(null)
       } catch (failure) {
-        setError(`Kaydedilemedi: ${message(failure)}`)
+        setError(t(`Kaydedilemedi: ${message(failure)}`, `Not saved: ${message(failure)}`))
         // A newer tap carries the full score and will be written next; only the last one rolls back.
         if (tap !== taps.current) return
         scoreRow.current = null
@@ -179,23 +180,23 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
   return (
     <div className={`screen theme-${spec.theme}`} {...touch}>
       <header className="bar">
-        <button className="btn ghost icon" onClick={() => go('')} aria-label="Forge'a dön"><Icon name="back" /></button>
+        <button className="btn ghost icon" onClick={() => go('')} aria-label={t("Forge'a dön", 'Back to Forge')}><Icon name="back" /></button>
         <span className="grow" />
-        {spec.params.length > 0 && <button className="btn quiet" onClick={() => setPanel({ kind: 'play' })}><Icon name="sliders" size={16} />Dene</button>}
-        <button className="btn quiet" onClick={() => setPanel({ kind: 'history' })}><Icon name="history" size={16} />Sürümler <span className="mono muted">v{revision}</span></button>
-        <button className="btn ghost icon" aria-label="Araç menüsü" onClick={() => { setTitle(spec.title); setPanel({ kind: 'menu' }) }}><Icon name="more" /></button>
+        {spec.params.length > 0 && <button className="btn quiet" onClick={() => setPanel({ kind: 'play' })}><Icon name="sliders" size={16} />{t('Dene', 'Try')}</button>}
+        <button className="btn quiet" onClick={() => setPanel({ kind: 'history' })}><Icon name="history" size={16} />{t('Sürümler', 'Versions')} <span className="mono muted">v{revision}</span></button>
+        <button className="btn ghost icon" aria-label={t('Araç menüsü', 'Tool menu')} onClick={() => { setTitle(spec.title); setPanel({ kind: 'menu' }) }}><Icon name="more" /></button>
       </header>
       <div>
         <h1>{spec.title}</h1>
-        <p className="mono muted">{spec.mode === 'score' ? `${counters.length} sayaç` : `${visible.length} alan · ${rows.length} kayıt`}</p>
+        <p className="mono muted">{spec.mode === 'score' ? count(counters.length, 'sayaç', 'counter') : `${count(visible.length, 'alan', 'field')} · ${count(rows.length, 'kayıt', 'record')}`}</p>
       </div>
 
-      {(error && !panel) && <p className="error" role="alert">{error} <button className="btn" onClick={() => void load()}>Yenile</button></p>}
+      {(error && !panel) && <p className="error" role="alert">{error} <button className="btn" onClick={() => void load()}>{t('Yenile', 'Reload')}</button></p>}
       {undo?.revision === revision && (
         <div className="bar applied">
           <Icon name="check" size={18} />
-          <span className="grow mono">v{revision} uygulandı</span>
-          <button className="btn quiet" disabled={saving} onClick={() => void commit(restoreSpec(spec, undo.spec), 'restore', undo.revision)}><Icon name="undo" size={16} />Geri al</button>
+          <span className="grow mono">v{revision} {t('uygulandı', 'applied')}</span>
+          <button className="btn quiet" disabled={saving} onClick={() => void commit(restoreSpec(spec, undo.spec), 'restore', undo.revision)}><Icon name="undo" size={16} />{t('Geri al', 'Undo')}</button>
         </div>
       )}
 
@@ -221,13 +222,13 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
                   <p className="muted">{s.label}</p>
                   <p className={s.value === null ? 'figure muted' : 'figure'}><Fresh value={s.value} effect="tick">{show(s.value)}</Fresh></p>
                   {/* Only worth saying when some records are left out of the figure. */}
-                  {s.count < rows.length && <p className="mono muted">{s.count}/{rows.length} kayıt</p>}
+                  {s.count < rows.length && <p className="mono muted">{s.count}/{count(rows.length, 'kayıt', 'record')}</p>}
                 </div>
               ))}
             </div>
           )}
           <Insights spec={spec} rows={rows} />
-          <button className="btn primary" disabled={!ready} onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />Yeni kayıt</button>
+          <button className="btn primary" disabled={!ready} onClick={() => setPanel({ kind: 'record', row: null })}><Icon name="plus" size={18} />{t('Yeni kayıt', 'New record')}</button>
           {ready && rows.length === 0 && (
             <div className="blank">
               {/* The shape of a record, drawn from the tool's own labels. No values are made up. */}
@@ -237,7 +238,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
                   <span className="mono pairs">{rest.map((f) => <span key={f.id}>{f.label} <b>—</b></span>)}</span>
                 </span>
               </div>
-              <p className="mono muted">Henüz kayıt yok. İlk kayıt buraya gelir.</p>
+              <p className="mono muted">{t('Henüz kayıt yok. İlk kayıt buraya gelir.', 'No records yet. The first one goes here.')}</p>
             </div>
           )}
           <div className="list">
@@ -254,7 +255,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
                     </span>
                     {status && <Fresh value={status.label} effect="stamp" className={`tag ${status.tone}`} {...mark('rule', status.label)}>{status.label}</Fresh>}
                   </button>
-                  {canGoal && <button className="btn ghost icon" aria-label="Hedef bul" title="Hedef bul" onClick={() => setPanel({ kind: 'goal', row })}><Icon name="target" /></button>}
+                  {canGoal && <button className="btn ghost icon" aria-label={t('Hedef bul', 'Goal seek')} title={t('Hedef bul', 'Goal seek')} onClick={() => setPanel({ kind: 'goal', row })}><Icon name="target" /></button>}
                 </div>
               )
             })}
@@ -262,7 +263,7 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
         </>
       )}
 
-      <CommandBar placeholder="Bu aracı değiştir…" busy={ai.busy} notice={ai.error ?? note} onSend={ask} onCancel={ai.cancel} />
+      <CommandBar placeholder={t('Bu aracı değiştir…', 'Change this tool…')} busy={ai.busy} notice={ai.error ?? note} onSend={ask} onCancel={ai.cancel} />
 
       {panel?.kind === 'record' && (
         <RecordSheet spec={spec} row={panel.row} saving={saving} error={error} onClose={close}
@@ -303,27 +304,27 @@ export function ToolScreen({ id, repo, generate }: { id: string; repo: Repo; gen
         </Sheet>
       )}
       {panel?.kind === 'menu' && (
-        <Sheet title="Araç" onClose={close}>
-          <label className="field">Ad<input className="input" maxLength={48} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <button className="btn primary" disabled={saving || !title.trim() || title === spec.title} onClick={() => void commit({ ...spec, title: title.trim() }, 'manual')}>Adı kaydet</button>
+        <Sheet title={t('Araç', 'Tool')} onClose={close}>
+          <label className="field">{t('Ad', 'Name')}<input className="input" maxLength={48} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+          <button className="btn primary" disabled={saving || !title.trim() || title === spec.title} onClick={() => void commit({ ...spec, title: title.trim() }, 'manual')}>{t('Adı kaydet', 'Save name')}</button>
           <button className="btn" disabled={saving} onClick={() => void commit({ ...spec, theme: spec.theme === 'paper' ? 'midnight' : 'paper' }, 'manual')}>
-            {spec.theme === 'paper' ? 'Gece temasına geç' : 'Kâğıt temasına geç'}
+            {spec.theme === 'paper' ? t('Gece temasına geç', 'Switch to the night theme') : t('Kâğıt temasına geç', 'Switch to the paper theme')}
           </button>
-          <button className="btn" onClick={() => setPanel({ kind: 'parts' })}><Icon name="rows" size={18} />Parçalar</button>
-          {canTeach && <button className="btn" onClick={() => setPanel({ kind: 'teach' })}><Icon name="formula" size={18} />Örnekle öğret</button>}
+          <button className="btn" onClick={() => setPanel({ kind: 'parts' })}><Icon name="rows" size={18} />{t('Parçalar', 'Parts')}</button>
+          {canTeach && <button className="btn" onClick={() => setPanel({ kind: 'teach' })}><Icon name="formula" size={18} />{t('Örnekle öğret', 'Teach by example')}</button>}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn ghost danger" onClick={() => setPanel({ kind: 'delete' })}><Icon name="trash" size={18} />Aracı sil</button>
+          <button className="btn ghost danger" onClick={() => setPanel({ kind: 'delete' })}><Icon name="trash" size={18} />{t('Aracı sil', 'Delete tool')}</button>
         </Sheet>
       )}
       {panel?.kind === 'delete' && (
-        <Confirm title={`“${spec.title}” silinsin mi?`} body={`${rows.length} kayıt ve tüm sürümler silinecek. Geri alınamaz.`} action="Aracı ve kayıtları sil" onClose={close}
+        <Confirm title={t(`“${spec.title}” silinsin mi?`, `Delete “${spec.title}”?`)} body={t(`${rows.length} kayıt ve tüm sürümler silinecek. Geri alınamaz.`, `${count(rows.length, '', 'record')} and all versions will be deleted. This cannot be undone.`)} action={t('Aracı ve kayıtları sil', 'Delete tool and records')} onClose={close}
           onConfirm={() => void write(async () => {
             await repo.deleteTool(id)
             go('')
           })} />
       )}
       {panel?.kind === 'reset' && (
-        <Confirm title={`“${labelOf(panel.actionId)}” uygulansın mı?`} body={`${effectOf(panel.actionId).join(', ')}. Geri alınamaz.`} action={labelOf(panel.actionId)} onClose={close}
+        <Confirm title={t(`“${labelOf(panel.actionId)}” uygulansın mı?`, `Apply “${labelOf(panel.actionId)}”?`)} body={t(`${effectOf(panel.actionId).join(', ')}. Geri alınamaz.`, `${effectOf(panel.actionId).join(', ')}. This cannot be undone.`)} action={labelOf(panel.actionId)} onClose={close}
           onConfirm={() => { press(panel.actionId); close() }} />
       )}
     </div>

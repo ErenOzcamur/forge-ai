@@ -1,12 +1,13 @@
 import { evaluateRecord, type Row } from './engine'
 import type { AppSpec } from './spec'
+import { t } from './i18n'
 
 export function getInsights(spec: AppSpec, rows: readonly Row[]) {
   if (spec.mode !== 'records' || rows.length < 2) return null
 
   const evaluated = rows.map(row => evaluateRecord(spec, row.data))
   const distribution = spec.rules.length ? [...spec.rules, null].map(rule => ({
-    label: rule?.label ?? 'Eşleşme yok',
+    label: rule?.label ?? t('Eşleşme yok', 'No match'),
     tone: rule?.tone ?? 'muted',
     count: evaluated.filter(row => row.status === rule).length,
   })).filter(group => group.count > 0) : []
@@ -23,7 +24,7 @@ export function getInsights(spec: AppSpec, rows: readonly Row[]) {
     const label = name && values[name.id]
     return {
       id: rows[index]!.id,
-      label: typeof label === 'string' && label.trim() ? label : (index + 1) + '. kayıt',
+      label: typeof label === 'string' && label.trim() ? label : t(`${index + 1}. kayıt`, `Record ${index + 1}`),
       value: typeof value === 'number' && Number.isFinite(value) ? value : null,
     }
   })

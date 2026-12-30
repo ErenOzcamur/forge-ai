@@ -2,6 +2,8 @@ appId: tr.forge.ai
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil: { visible: "Türkçeye geç", timeout: 15000 }
+- tapOn: "Türkçeye geç"
 - extendedWaitUntil: { visible: "Hesap oluştur", timeout: 15000 }
 - tapOn: "Hesap oluştur"
 - tapOn: "E-posta"

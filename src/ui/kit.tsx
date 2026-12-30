@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { canDictate, dictate } from './speech'
+import { lang, locale, t } from '../core/i18n'
+import { switchLang } from './lang'
 
-export const message = (error: unknown): string => (error instanceof Error ? error.message : 'Beklenmeyen bir hata oluştu')
+export const message = (error: unknown): string => (error instanceof Error ? error.message : t('Beklenmeyen bir hata oluştu', 'Something unexpected went wrong'))
 
-const numbers = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
+const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
 export const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 export const show = (value: unknown): string =>
-  typeof value === 'number' ? numbers.format(value) : typeof value === 'boolean' ? (value ? 'Evet' : 'Hayır') : typeof value === 'string' ? value : '—'
+  typeof value === 'number' ? numbers.format(value) : typeof value === 'boolean' ? (value ? t('Evet', 'Yes') : t('Hayır', 'No')) : typeof value === 'string' ? value : '—'
 
 // True while a screen the app itself opened is on its way. Going back leaves it alone, so back keeps the place.
 let isArriving = false
@@ -91,8 +93,13 @@ export const Mark = ({ size = 20 }: { size?: number }) => (
   </svg>
 )
 
+/** Named in the language it leads to, for whoever cannot read the current one. The page reloads. */
+export const LangSwitch = () => (
+  <button className="btn quiet" lang={lang === 'tr' ? 'en' : 'tr'} aria-label={lang === 'tr' ? 'Switch to English' : 'Türkçeye geç'} onClick={switchLang}>{lang === 'tr' ? 'EN' : 'TR'}</button>
+)
+
 const TICK_MS = 100
-const seconds = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const seconds = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 /** Seconds really waited since the caller appeared, e.g. "3,4". */
 export function useElapsed(): string {
@@ -111,7 +118,7 @@ export function Waiting({ text }: { text: string }) {
   return (
     <div className="waiting">
       <p role="status">{text}</p>
-      <span className="mono" aria-hidden="true">{elapsed} sn</span>
+      <span className="mono" aria-hidden="true">{elapsed} {t('sn', 's')}</span>
       <i className="ruler heat" aria-hidden="true" />
     </div>
   )
@@ -156,7 +163,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       <div ref={sheet} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <div className="bar">
           <h2 className="grow">{title}</h2>
-          <button className="btn ghost icon" onClick={onClose} aria-label="Kapat"><Icon name="close" /></button>
+          <button className="btn ghost icon" onClick={onClose} aria-label={t('Kapat', 'Close')}><Icon name="close" /></button>
         </div>
         {children}
       </div>
@@ -177,7 +184,7 @@ export function Confirm({ title, body, action, onConfirm, onClose }: ConfirmProp
     <Sheet title={title} onClose={onClose}>
       <p className="muted">{body}</p>
       <button className="btn danger" onClick={onConfirm}>{action}</button>
-      <button className="btn" onClick={onClose}>Vazgeç</button>
+      <button className="btn" onClick={onClose}>{t('Vazgeç', 'Cancel')}</button>
     </Sheet>
   )
 }
@@ -232,18 +239,18 @@ export function CommandBar({ placeholder, busy, insert, showsWait = true, notice
       {busy && showsWait && <Waiting text={busy} />}
       <form className={busy ? 'is-busy' : undefined} onSubmit={(e) => { e.preventDefault(); void send() }}>
         {onCamera && (
-          <button type="button" className="btn ghost icon" onClick={onCamera} disabled={Boolean(busy)} aria-label="Çizimden oluştur"><Icon name="camera" size={22} /></button>
+          <button type="button" className="btn ghost icon" onClick={onCamera} disabled={Boolean(busy)} aria-label={t('Çizimden oluştur', 'Create from a sketch')}><Icon name="camera" size={22} /></button>
         )}
-        <textarea rows={1} maxLength={1200} value={isResting ? '' : text} placeholder={isResting ? 'Yanıt bekleniyor…' : placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
+        <textarea rows={1} maxLength={1200} value={isResting ? '' : text} placeholder={isResting ? t('Yanıt bekleniyor…', 'Waiting for an answer…') : placeholder} aria-label={placeholder} readOnly={Boolean(busy)}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
         {hasMic && !busy && (
-          <button type="button" className="btn ghost icon" onClick={() => void listen()} aria-label="Sesle anlat"><Icon name="mic" size={22} /></button>
+          <button type="button" className="btn ghost icon" onClick={() => void listen()} aria-label={t('Sesle anlat', 'Describe by voice')}><Icon name="mic" size={22} /></button>
         )}
         {busy
           // Keys keep these two separate DOM nodes. Shared, the tap on İptal turned into a submit button
           // before the browser ran its default action, and the cancelled request was sent again.
-          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>İptal</button>
-          : <button key="send" className="btn primary icon" disabled={!text.trim()} aria-label="Gönder"><Icon name="send" /></button>}
+          ? <button key="cancel" type="button" className="btn" onClick={onCancel}>{t('İptal', 'Cancel')}</button>
+          : <button key="send" className="btn primary icon" disabled={!text.trim()} aria-label={t('Gönder', 'Send')}><Icon name="send" /></button>}
       </form>
     </div>
   )

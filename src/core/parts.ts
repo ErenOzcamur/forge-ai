@@ -1,6 +1,7 @@
 // One part of a tool (a field, a computed value, a summary, a rule, a button) and the small edits made to it on the device.
 import { compile } from './formula'
 import { checkEdit, parseSpec, RESERVED, type AppSpec, type SpecResult } from './spec'
+import { t } from './i18n'
 
 export type PartKind = 'field' | 'computed' | 'summary' | 'rule' | 'action'
 export interface Part {
@@ -15,7 +16,7 @@ export interface PartInfo extends Part {
   hidden: boolean
 }
 
-const AGG = { avg: 'ortalama', sum: 'toplam', count: 'adet', min: 'en düşük', max: 'en yüksek' }
+const AGG = { avg: t('ortalama', 'average'), sum: t('toplam', 'total'), count: t('adet', 'count'), min: t('en düşük', 'lowest'), max: t('en yüksek', 'highest') }
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
 
 export function listParts(spec: AppSpec): PartInfo[] {
@@ -24,14 +25,26 @@ export function listParts(spec: AppSpec): PartInfo[] {
   const info = (kind: PartKind, kindName: string, id: string, label: string, detail: string, hidden = false): PartInfo =>
     ({ kind, kindName, id, label, detail, hidden })
   return [
-    ...spec.fields.map((f) => info('field', 'Alan', f.id, f.label, `${f.type === 'number' ? 'sayı' : 'metin'}${range(f.min, f.max)}`, f.hidden)),
-    ...spec.computed.map((c) => info('computed', 'Hesap', c.id, c.label, c.formula)),
-    ...spec.summaries.map((s) => info('summary', 'Özet', s.id, s.label, `${AGG[s.agg]}: ${labelOf(s.of)}`)),
-    ...spec.rules.map((r) => info('rule', 'Kural', r.label, r.label, r.when)),
-    ...spec.actions.map((a) => info('action', 'Düğme', a.id, a.label,
+    ...spec.fields.map((f) => info('field', t('Alan', 'Field'), f.id, f.label, `${f.type === 'number' ? t('sayı', 'number') : t('metin', 'text')}${range(f.min, f.max)}`, f.hidden)),
+    ...spec.computed.map((c) => info('computed', t('Hesap', 'Calculation'), c.id, c.label, c.formula)),
+    ...spec.summaries.map((s) => info('summary', t('Özet', 'Summary'), s.id, s.label, `${AGG[s.agg]}: ${labelOf(s.of)}`)),
+    ...spec.rules.map((r) => info('rule', t('Kural', 'Rule'), r.label, r.label, r.when)),
+    ...spec.actions.map((a) => info('action', t('Düğme', 'Button'), a.id, a.label,
       a.steps.map((s) => `${labelOf(s.field)} ${s.op === 'add' ? signed(s.by) : `= ${s.value}`}`).join(', '))),
   ]
 }
+
+const SIGNS: Record<string, string> = { '>=': '≥', '<=': '≤', '!=': '≠', '==': '=', '*': '×', '/': '÷' }
+
+/** A formula as a person reads it: names instead of ids, maths signs instead of code. */
+export function readable(spec: AppSpec, source: string): string {
+  const names = new Map([...spec.fields, ...spec.params, ...spec.computed].map((x) => [x.id, x.label]))
+  return source.replace(/>=|<=|!=|==|[*/]|[a-z_][a-z0-9_]*/gi, (token) => SIGNS[token] ?? names.get(token) ?? token)
+}
+
+/** What a part does, for the screen. `detail` keeps the stored formula, which the model needs. */
+export const describePart = (spec: AppSpec, part: PartInfo): string =>
+  part.kind === 'computed' || part.kind === 'rule' ? readable(spec, part.detail) : part.detail
 
 export const findPart = (spec: AppSpec, part: Part): PartInfo | null =>
   listParts(spec).find((p) => p.kind === part.kind && p.id === part.id) ?? null
@@ -100,8 +113,8 @@ export function validateEdit(before: AppSpec, after: AppSpec): SpecResult {
   const labels = parsed.spec.rules.map((r) => r.label)
   const errors = [
     ...checkEdit(before, parsed.spec),
-    ...(parsed.spec.fields.every((f) => f.hidden) ? ['En az bir alan görünür kalmalı'] : []),
-    ...[...new Set(labels.filter((label, i) => labels.indexOf(label) !== i))].map((label) => `Aynı adda iki kural olamaz: ${label}`),
+    ...(parsed.spec.fields.every((f) => f.hidden) ? [t('En az bir alan görünür kalmalı', 'At least one field must stay visible')] : []),
+    ...[...new Set(labels.filter((label, i) => labels.indexOf(label) !== i))].map((label) => t(`Aynı adda iki kural olamaz: ${label}`, `Two rules cannot share a name: ${label}`)),
   ]
   return errors.length ? { ok: false, errors } : parsed
 }
@@ -111,6 +124,6 @@ const MAX_DETAIL = 200
 /** The edit request for one part: the model is told which part, and to leave the rest alone. */
 export function partPrompt(part: PartInfo, request: string): string {
   const detail = part.detail.slice(0, MAX_DETAIL)
-  const where = part.kind === 'rule' ? detail : `kimlik: ${part.id}; ${detail}`
-  return `Yalnız şu parçayı değiştir: ${part.kindName} "${part.label}" (${where}). Başka parçaya dokunma.\n${request}`
+  const where = part.kind === 'rule' ? detail : `${t('kimlik', 'id')}: ${part.id}; ${detail}`
+  return t(`Yalnız şu parçayı değiştir: ${part.kindName} "${part.label}" (${where}). Başka parçaya dokunma.\n${request}`, `Change only this part: ${part.kindName} "${part.label}" (${where}). Leave the other parts alone.\n${request}`)
 }

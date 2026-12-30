@@ -18,6 +18,8 @@ import { ToolScreen } from './features/tool/ToolScreen'
 import type { Template } from './data/templates'
 import { CommandBar, go, Icon, Sheet, swap, useRoute } from './ui/kit'
 import { useGenerate } from './ui/useGenerate'
+import { t } from './core/i18n'
+import { takeUnsent } from './ui/lang'
 
 export function App() {
   if (!supabase) return <Shell repo={createLocalRepo(deviceStorage())} generate={null} onSignOut={null} />
@@ -37,7 +39,7 @@ function CloudApp({ client }: { client: SupabaseClient }) {
     () => (userId ? { repo: withSpecCache(createSupabaseRepo(client), localStorage, userId), generate: createGenerate(client) } : null),
     [client, userId],
   )
-  if (session === undefined) return <div className="screen"><p className="mono muted pulse">oturum kontrol ediliyor</p></div>
+  if (session === undefined) return <div className="screen"><p className="mono muted pulse">{t('oturum kontrol ediliyor', 'checking your session')}</p></div>
   if (!services || !userId) return <Auth client={client} />
   return (
     <Shell key={userId} repo={services.repo} generate={services.generate}
@@ -65,7 +67,7 @@ interface ShellProps {
 function Shell({ repo, generate, onSignOut }: ShellProps) {
   const [page = '', param] = useRoute()
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [insert, setInsert] = useState({ text: '', nonce: 0 })
+  const [insert, setInsert] = useState(() => ({ text: takeUnsent(), nonce: 0 }))
   const put = (text: string) => setInsert((last) => ({ text, nonce: last.nonce + 1 }))
   /** What the user typed for the request now in flight; an answered question is not part of it. */
   const [asked, setAsked] = useState('')
@@ -91,12 +93,12 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
   }
   const accept = (result: GenerateResult | null, source: Source, ask: Ask) => {
     if (!result) return false
-    if (result.kind === 'spec') open(result.spec, source, `${result.model} · ${(result.ms / 1000).toFixed(1)} sn · şema ✓`, result.uncertain)
+    if (result.kind === 'spec') open(result.spec, source, `${result.model} · ${(result.ms / 1000).toFixed(1)} ${t('sn · şema ✓', 's · schema ✓')}`, result.uncertain)
     else if (result.kind === 'clarify') setQuestion({ ...ask, question: result.question, options: result.options })
     else setNote(result.message)
     return true
   }
-  const openTemplate = (template: Template) => open(template.spec, 'manual', `şablon · ${template.category}`)
+  const openTemplate = (template: Template) => open(template.spec, 'manual', t(`şablon · ${template.category}`, `template · ${template.category}`))
   const create = async (prompt: string, typed = prompt) => {
     setNote(null)
     setAsked(typed)
@@ -124,7 +126,7 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
         <Scan busy={ai.busy} error={problem} onCancel={ai.cancel}
           onSend={(imageBase64, hint) => void createFromSketch(imageBase64, hint)} />
       ) : page === 'manual' ? (
-        <Manual onSpec={(spec) => open(spec, 'manual', 'elle kuruldu')} />
+        <Manual onSpec={(spec) => open(spec, 'manual', t('elle kuruldu', 'built by hand'))} />
       ) : page === 'templates' ? (
         <Templates onPick={openTemplate} />
       ) : (
@@ -133,10 +135,10 @@ function Shell({ repo, generate, onSignOut }: ShellProps) {
             waiting={ai.busy ? { status: ai.busy, prompt: asked } : null}
             banner={draft && (
               <button className="btn resume" onClick={() => go('studio')}>
-                <span className="grow">Kaydedilmemiş taslağa dön: {draft.spec.title}</span><Icon name="chevron" size={16} />
+                <span className="grow">{t('Kaydedilmemiş taslağa dön', 'Back to the unsaved draft')}: {draft.spec.title}</span><Icon name="chevron" size={16} />
               </button>
             )} />
-          <CommandBar placeholder="Aracını anlat…" insert={insert} showsWait={false} busy={ai.busy} notice={problem} onSend={create} onCancel={ai.cancel} onCamera={() => go('scan')} />
+          <CommandBar placeholder={t('Aracını anlat…', 'Describe your tool…')} insert={insert} showsWait={false} busy={ai.busy} notice={problem} onSend={create} onCancel={ai.cancel} onCamera={() => go('scan')} />
         </>
       )}
       {question && (

@@ -4,6 +4,7 @@ import { getInsights } from '../../core/insights'
 import type { AppSpec } from '../../core/spec'
 import { show } from '../../ui/kit'
 import '../../ui/insights.css'
+import { t } from '../../core/i18n'
 
 export const Insights = memo(function Insights({ spec, rows }: { spec: AppSpec; rows: readonly Row[] }) {
   const result = getInsights(spec, rows)
@@ -11,10 +12,10 @@ export const Insights = memo(function Insights({ spec, rows }: { spec: AppSpec; 
   const { distribution, chart } = result
 
   return (
-    <section className="card insights" aria-label="Kayıt analizi">
+    <section className="card insights" aria-label={t('Kayıt analizi', 'Record insights')}>
       {distribution.length > 0 && (
         <div>
-          <h2>Durum dağılımı</h2>
+          <h2>{t('Durum dağılımı', 'Status breakdown')}</h2>
           <div className="insights-strip" aria-hidden="true">
             {distribution.map((group, index) => (
               <span key={index} style={{ flex: group.count, background: 'var(--' + group.tone + ')' }} />
@@ -41,7 +42,7 @@ export const Insights = memo(function Insights({ spec, rows }: { spec: AppSpec; 
                   <span style={{ left: chart.zero + '%' }} />
                   <b style={{ left: (value !== null && value < 0 ? chart.zero - width : chart.zero) + '%', width: width + '%' }} />
                 </span>
-                <span className="mono">{value === null ? 'Veri yok' : show(value)}</span>
+                <span className="mono">{value === null ? t('Veri yok', 'No data') : show(value)}</span>
               </li>
             ))}
           </ul>
