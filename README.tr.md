@@ -174,3 +174,7 @@ APK betikleri macOS, JDK 25 ve `/opt/homebrew/share/android-commandlinetools` yo
 Forge, Aralık 2026'daki canlı demo için geliştirildi. Chrome'da ve Android emülatöründe denendi, **fiziksel telefonda henüz denenmedi**. Geçenler ve açık kalanlar [test raporunda](docs/TEST-RAPORU.md).
 
 Bir araçta en fazla 8 alan olur; alanlar sayı veya metindir. Oyun, mesajlaşma, ödeme, bildirim ve internetten veri çekme kapsam dışıdır; böyle bir istek gelirse Forge bunu söyler.
+
+## Lisans
+
+[MIT](LICENSE)

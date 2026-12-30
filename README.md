@@ -174,3 +174,7 @@ The APK scripts expect macOS with JDK 25 and the Android SDK at `/opt/homebrew/s
 Forge was built for a live demo in December 2026. It is tested in Chrome and on an Android emulator, **not yet on a physical phone**. The [test report](docs/TEST-RAPORU.md) (Turkish) lists what passed and what is still open.
 
 A tool holds up to 8 fields and works on numbers and text. Games, messaging, payments, notifications and internet data are out of scope, and Forge tells you so when asked.
+
+## License
+
+[MIT](LICENSE)
